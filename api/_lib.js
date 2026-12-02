@@ -189,15 +189,20 @@ function normChannel(raw) {
   const hit = CHANNELS.find(([, re]) => re.test(v));
   return hit ? hit[0] : "other";
 }
+function normAd(raw) {
+  if (!raw || raw.exp !== "persona02" || raw.utm_campaign !== "mokku_exp02" || raw.utm_source !== "instagram" || raw.utm_medium !== "paid_social" || !/^A0[1-4]-(20|30|40|50)-[FM]$/.test(String(raw.utm_content || ""))) return null;
+  return { exp:"persona02", utm_campaign:"mokku_exp02", utm_source:"instagram", utm_medium:"paid_social", utm_content:String(raw.utm_content), utm_term:/^[a-zA-Z0-9_-]{1,60}$/.test(String(raw.utm_term || "")) ? String(raw.utm_term) : "", meta_ad_id:/^\d{1,30}$/.test(String(raw.meta_ad_id || "")) ? String(raw.meta_ad_id) : "" };
+}
 // 익명 방문자 ID: 브라우저마다 만든 16자리 무작위 값. 이름·연락처와 연결되지 않는다
 const visitor = (req) => { const v = String(req.headers["x-visitor"] || ""); return /^[a-f0-9]{16}$/.test(v) ? v : ""; };
 // 이벤트 한 줄: { t, ev, ch, role, vid, party }. 최근 5만 건만 남긴다
-async function logEvent(req, ev, { ch, role, party, kind } = {}) {
+async function logEvent(req, ev, { ch, role, party, kind, ad } = {}) {
   try {
     const e = { t: new Date().toISOString(), ev, ch: normChannel(ch), role: role || "", vid: visitor(req), party: str(party, 20) };
     if (kind) e.kind = str(kind, 20);
+    const attribution = normAd(ad); if (attribution) e.ad = attribution;
     await cmd("LPUSH", "events", JSON.stringify(e));
     await cmd("LTRIM", "events", "0", "49999");
   } catch {}   // 기록이 실패해도 본래 요청은 성공시킨다
 }
-module.exports = { cmd, sha256, rand, getParty, saveParty, forHost, forGuest, hostOk, cleanCard, send, body, limit, str, MAX_CARDS, storageOn: SUPA || !!URL_, storageKind: SUPA ? "supabase" : URL_ ? "upstash" : "memory", storageCheck, safeEq, cleanParty, blocked, bump, arr, normChannel, visitor, logEvent };
+module.exports = { cmd, sha256, rand, getParty, saveParty, forHost, forGuest, hostOk, cleanCard, send, body, limit, str, MAX_CARDS, storageOn: SUPA || !!URL_, storageKind: SUPA ? "supabase" : URL_ ? "upstash" : "memory", storageCheck, safeEq, cleanParty, blocked, bump, arr, normChannel, visitor, logEvent, normAd };
