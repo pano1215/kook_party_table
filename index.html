@@ -2298,7 +2298,7 @@ function loadKakao() {
   if (!SERVER.kakao) return Promise.reject(new Error("no key"));
   return kakaoReady || (kakaoReady = new Promise((ok, no) => {
     const sc = document.createElement("script"); sc.src = "https://t1.kakaocdn.net/kakao_js_sdk/2.7.2/kakao.min.js"; sc.crossOrigin = "anonymous";
-    sc.onload = () => { try { if (!window.Kakao.isInitialized()) window.Kakao.init(SERVER.kakao); ok(window.Kakao); } catch (e) { no(e); } };
+    sc.onload = () => { try { if (!window.Kakao.isInitialized()) window.Kakao.init(SERVER.kakao); ok(window.Kakao); } catch (e) { kakaoReady = null; no(e); } };
     sc.onerror = () => { kakaoReady = null; no(new Error("load")); }; document.head.appendChild(sc);
   }));
 }
@@ -2331,9 +2331,31 @@ function inviteMessage(p) {
     "🏡 모임꾸미기, 모꾸"
   ].join("\n");
 }
+// Kakao text template: maximum 200 characters. Keep all event details,
+// shorten only the prose when the host's entered fields are long.
+function kakaoInviteMessage(p) {
+  const lines = inviteMessage(p).split("\n");
+  const info = lines.slice(2,6).join("\n");
+  const head = lines[0];
+  const tail = "🏡 모임꾸미기, 모꾸";
+  const name = String(p.host_name ?? "").replace(/\s+/g," ").trim().slice(0,20).replace(/님$/,"").trim();
+  const host = name ? name+"님" : "호스트님";
+  const variants = [
+    [head, info, "🍽️ 좋아하는 음식부터 피하고 싶은 음식까지, 당신의 취향을 알려주세요.\n작은 취향 하나하나가 소중한 힌트가 될 거예요. 🌷\n모두의 취향을 담은 특별한 식탁. ♡", tail],
+    [head, info, "🍽️ 당신의 취향을 알려주세요.\n모두의 취향을 담은 특별한 식탁. ♡", tail],
+    ["💌 "+host+"이 당신을 초대해요.", info, "🍽️ 취향을 알려주세요. ♡", tail],
+    ["💌 "+host+"의 초대", info, "취향을 알려주세요. ♡", tail]
+  ];
+  for (const parts of variants) {
+    const msg = parts.join("\n\n");
+    if (msg.length <= 200) return msg;
+  }
+  return variants[3].join("\n").replace(/🏷️ |🗓️ |📍 |👥 /g,"");
+}
 function openShare(p, copied, hostCodeOnce) {
   document.querySelector(".share-pop")?.remove();
-  const url = inviteUrl(p), msg = inviteMessage(p);
+  const url = inviteUrl(p), msg = inviteMessage(p), kakaoMsg = kakaoInviteMessage(p);
+  if (REMOTE && SERVER.kakao) loadKakao().catch(() => {});
   const el = document.createElement("div"); el.className = "share-pop";
   el.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-labelledby="shTitle">
     <button type="button" class="icon-btn sh-close" id="shClose" aria-label="닫기"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 4 L14 14 M14 4 L4 14"></path></svg></button>
@@ -2364,7 +2386,7 @@ function openShare(p, copied, hostCodeOnce) {
   };
   el.querySelector("#shKakao").onclick = async () => {
     countShare(p, "kakao");
-    if (REMOTE && msg.length <= 200) { try { const K_ = await loadKakao(); K_.Share.sendDefault({ objectType: "text", text: msg, link: { mobileWebUrl: url, webUrl: url }, buttonTitle: "취향 알려 주기" }); say("카카오톡 보내기 창을 열었어요."); return; } catch {} }
+    if (REMOTE && SERVER.kakao) { try { const K_ = window.Kakao?.isInitialized() ? window.Kakao : await loadKakao(); K_.Share.sendDefault({ objectType: "text", text: kakaoMsg, link: { mobileWebUrl: url, webUrl: url }, buttonTitle: "취향 알려 주기" }); say("카카오톡 보내기 창을 열었어요."); return; } catch (e) { console.warn("Kakao share unavailable", e?.message || e); } }
     if (navigator.share) { try { await navigator.share({ title: p.name, text: msg, url }); say("공유 창에서 카카오톡을 골라 보내 주세요."); return; } catch (e) { if (e && e.name === "AbortError") return; } }
     const full = msg + "\n\n" + url; const ok = await copyText(full); if (!ok) window.prompt("초대 메시지와 링크를 복사해 주세요.", full); say(ok ? "초대 메시지와 링크를 복사했어요. 카카오톡 대화방에 붙여 넣어 보내 주세요." : "복사 창에서 메시지와 링크를 직접 복사해 주세요.");
   };
