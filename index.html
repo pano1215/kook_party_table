@@ -914,6 +914,10 @@ body .code, body .code *, body input[autocomplete="one-time-code"] {
  .alcohol-free-landing .dinner-photo-pair{gap:16px;margin-top:-20px;}
  .alcohol-free-landing .dinner-polaroid{padding:5px 5px 10px;}
 }
+
+/* 호스트 인터뷰 모집 */
+.host-interview-pop{position:fixed;inset:0;margin:auto;width:min(420px,calc(100% - 28px));max-height:calc(100dvh - 28px);overflow:auto;border:1px solid #ded9cc;border-radius:22px;padding:26px 20px 18px;background:#fbf8f0;color:#405347;box-shadow:0 20px 60px #24382c40;text-align:center;box-sizing:border-box}
+.host-interview-pop::backdrop{background:rgba(34,56,74,.48)}.host-interview-pop h2{font-size:23px;margin:4px 0 8px}.host-interview-pop .script{margin:0;color:#9a8069;font-size:13px}.iv-art{font-size:42px;color:#b98279;line-height:1.1}.iv-reward{background:#ede8db;border-radius:14px;padding:12px;margin:14px 0;display:grid;gap:4px;font-size:13px}.iv-reward b{font-size:28px;color:#46594c}.iv-reward small{font-size:11px;color:#726f64}.host-interview-pop form{text-align:left}.host-interview-pop .privacy{font-size:12px;margin:12px 0}.host-interview-pop .privacy table{font-size:12px}.host-interview-pop .privacy th{width:25%}.host-interview-pop .privacy td{overflow-wrap:anywhere}.host-interview-pop .check{font-size:13px}.host-interview-pop .primary{background:#506655;border-color:#506655;color:#fff}.host-interview-pop .iv-later{border:0;background:transparent;color:#777369;font-size:13px;margin-top:6px}.host-interview-pop #ivErr{color:#a33;font-size:13px;margin:6px 0}.interview-entry{margin-top:18px}.interview-entry p{margin:5px 0}
 </style>
 </head>
 <body>
@@ -2103,64 +2107,75 @@ function bindGuest(code) {
   };
   bindInterview();
 }
-// 핵심 행동(링크 공유·카드 보내기)을 한 사람에게 인터뷰를 청한다. 연락처는 선택이고 동의할 때만 남긴다
-// 개인정보 수집·이용 안내. 문구를 바꾸면 LEAD_NOTICE 날짜도 바꾸고 서버(api/lead.js NOTICE)와 맞춘다
-const LEAD_NOTICE = "2026-11-22.2", LEAD_KEEP_DAYS = 90;
-const leadKey = (pid, role) => `kook.lead.${pid}.${role}`;
+// 생성 완료 호스트 대상 이메일 인터뷰. 기존 취소 토큰 호환.
+const LEAD_NOTICE = "2026-12-02.1", LEAD_KEEP_DAYS = 90;
+const leadKey = (pid, role) => "kook.lead." + pid + "." + role;
+const interviewSeen = pid => "kook.interview.seen." + pid;
+const interviewEmailOk = email => email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 function interviewCard(role, pid) {
+  if (role !== "host") return "";
   const done = safeGet(leadKey(pid, role));
-  if (done) return `<div class="card" id="ivDone" data-role="${role}" data-pid="${esc(pid)}"><p style="margin-top:0"><b>인터뷰 신청 고마워요.</b> 모꾸 팀이 휴대폰으로 연락드릴게요.</p>
-    <p class="muted">연락처는 ${LEAD_KEEP_DAYS}일 뒤 자동으로 지워져요. 마음이 바뀌면 지금 바로 지울 수 있어요.</p><button type="button" class="small" id="ivCancel">신청 취소하고 연락처 지우기</button><div id="ivErr"></div></div>`;
-  return `<details class="card" id="ivBox" data-role="${role}" data-pid="${esc(pid)}"><summary>모꾸를 더 좋게 만드는 15분 인터뷰에 참여하실래요?</summary>
-    <p class="muted">참여해 주신 분께는 소정의 사례를 드려요. 비회원이어도 괜찮아요.</p>
-    <label for="ivPhone">휴대폰 번호</label><input id="ivPhone" type="tel" inputmode="tel" maxlength="13" autocomplete="tel" placeholder="010-1234-5678">
-    <div class="privacy" role="group" aria-labelledby="pvTitle">
-      <p id="pvTitle"><b>개인정보 수집·이용 안내</b></p>
-      <table>
-        <tr><th scope="row">수집 항목</th><td>휴대폰 번호</td></tr>
-        <tr><th scope="row">수집·이용 목적</th><td>모꾸 사용자 인터뷰 일정 안내와 사례 지급 연락</td></tr>
-        <tr><th scope="row">보유·이용 기간</th><td>신청일로부터 ${LEAD_KEEP_DAYS}일. 기간이 지나면 자동으로 지워요. 신청을 취소하면 바로 지워요.</td></tr>
-      </table>
-      <p class="muted">동의하지 않을 수 있어요. 동의하지 않으면 인터뷰 신청만 할 수 없고, 모꾸의 다른 기능은 그대로 쓸 수 있어요.</p>
-    </div>
-    <label class="check"><input type="checkbox" id="ivAgree"><span>위 내용을 읽었고, 휴대폰 번호 수집·이용에 동의해요. (필수)</span></label>
-    <div id="ivErr"></div><button type="button" id="ivBtn">인터뷰 신청하기</button></details>`;
+  return '<div class="card host-details interview-entry" data-pid="' + esc(pid) + '">' +
+    (done ? '<p><b>인터뷰 신청 고마워요.</b> 모꾸 팀이 연락드릴게요.</p><p class="muted">신청을 취소하면 연락처를 바로 삭제해요.</p><button type="button" class="small" data-iv-cancel>신청 취소하고 연락처 지우기</button>' :
+      '<p><b>모꾸에 이야기를 들려주세요.</b></p><p class="muted">15~20분 온라인 인터뷰 · 실제 참여 시 10,000원</p><button type="button" class="small" data-iv-open>인터뷰 신청하기</button>') +
+    '<div data-iv-error role="status"></div></div>';
+}
+function openInterview(p, afterClose = () => {}) {
+  if (!p || !isHost(p.id) || safeGet(leadKey(p.id, "host")) || document.querySelector("#hostInterviewPop")) { afterClose(); return; }
+  safeSet(interviewSeen(p.id), "1");
+  const el = document.createElement("dialog");
+  el.id = "hostInterviewPop"; el.className = "host-interview-pop";
+  el.setAttribute("aria-labelledby", "ivTitle");
+  el.innerHTML = '<button type="button" class="icon-btn sh-close" data-iv-skip aria-label="닫기">×</button>' +
+    '<div class="iv-art" aria-hidden="true">♡</div><p class="script">a little story, a better table</p>' +
+    '<h2 id="ivTitle">당신의 모임 이야기가 궁금해요</h2><p class="muted">더 좋은 모꾸를 만들어 갈 수 있도록 솔직한 이야기를 들려주세요.</p>' +
+    '<div class="iv-reward"><span>인터뷰 참여 감사 선물</span><b>10,000원</b><span>15~20분 Google Meet 온라인 인터뷰</span><small>선정 후 실제 인터뷰에 참여하신 분께 드려요.</small></div>' +
+    '<form id="hostInterviewForm" novalidate><label for="ivEmail">이메일 주소</label><input id="ivEmail" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="example@email.com">' +
+    '<div class="privacy"><p><b>개인정보 수집·이용 안내</b></p><table><tr><th scope="row">수집 항목</th><td>이메일 주소, 신청·동의 기록, 파티 ID, 익명 이용자 ID, 유입 채널</td></tr>' +
+    '<tr><th scope="row">목적</th><td>인터뷰 대상 선정·일정 안내·사례 지급 연락 및 서비스 이용 경험 분석</td></tr>' +
+    '<tr><th scope="row">보유 기간</th><td>신청일로부터 최대 90일(목적 달성 시 삭제 대상, 신청 취소 시 즉시 삭제)</td></tr></table>' +
+    '<p class="muted">동의를 거부할 수 있으며 인터뷰 신청 외 서비스 이용에는 제한이 없어요.</p></div>' +
+    '<label class="check"><input id="ivAgree" type="checkbox"><span>개인정보 수집·이용에 동의해요. (필수)</span></label>' +
+    '<div id="ivErr" role="alert"></div><button type="submit" class="primary sh">모꾸에 이야기 들려주기 ♡</button></form>' +
+    '<button type="button" class="iv-later" data-iv-skip autofocus>다음에 할게요</button>';
+  let busy = false;
+  const form = el.querySelector("form"), err = el.querySelector("#ivErr"), submit = form.querySelector("button");
+  const close = () => { if (!busy && el.open) el.close(); };
+  el.querySelectorAll("[data-iv-skip]").forEach(btn => btn.onclick = close);
+  el.addEventListener("cancel", e => { e.preventDefault(); close(); });
+  el.addEventListener("close", () => { el.remove(); afterClose(); }, { once:true });
+  form.onsubmit = async e => {
+    e.preventDefault(); if (busy) return;
+    const email = el.querySelector("#ivEmail").value.trim();
+    if (!interviewEmailOk(email)) { err.textContent = "이메일 주소를 확인해 주세요."; return; }
+    if (!el.querySelector("#ivAgree").checked) { err.textContent = "개인정보 수집·이용에 동의해 주세요."; return; }
+    busy = true; submit.disabled = true; err.textContent = "";
+    try {
+      if (!REMOTE) throw new Error("시연 모드에서는 개인정보를 저장하지 않아요. 운영 사이트에서 신청해 주세요.");
+      const j = await api("/api/lead", { method: "POST", headers: { "x-host-code": hostCode(p.id) }, body: { email, agree: true, notice: LEAD_NOTICE, role: "host", party: p.id, ch: currentSource() } });
+      safeSet(leadKey(p.id, "host"), JSON.stringify({ id: j.id, token: j.token }));
+      busy = false; close();
+      if (location.hash === "#/host/" + p.id) { flash("ok", "인터뷰 신청 고마워요. 선정되면 이메일로 연락드릴게요."); render(); }
+    } catch (e) { busy = false; submit.disabled = false; err.textContent = e.message; }
+  };
+  document.body.appendChild(el); el.showModal();
 }
 function bindInterview() {
-  const c = $("#ivCancel");
-  if (c) c.onclick = async () => {
-    const box = $("#ivDone"), k = leadKey(box.dataset.pid, box.dataset.role);
+  const box = document.querySelector(".interview-entry");
+  if (!box) return;
+  const pid = box.dataset.pid, k = leadKey(pid, "host");
+  const open = box.querySelector("[data-iv-open]");
+  if (open) open.onclick = () => openInterview(getParty(pid));
+  const cancel = box.querySelector("[data-iv-cancel]");
+  if (cancel) cancel.onclick = async () => {
     let rec = {}; try { rec = JSON.parse(safeGet(k) || "{}"); } catch {}
+    cancel.disabled = true;
     try {
-      if (REMOTE && rec.id) await api(`/api/lead?id=${rec.id}`, { method: "DELETE", headers: { "x-lead-token": rec.token || "" } });
-      if (!REMOTE) { const a = JSON.parse(safeGet(LEADS_KEY) || "[]").filter((l) => l.id !== rec.id); safeSet(LEADS_KEY, JSON.stringify(a)); }
+      if (REMOTE && rec.id) await api("/api/lead?id=" + encodeURIComponent(rec.id), { method: "DELETE", headers: { "x-lead-token": rec.token || "" } });
+      if (!REMOTE) { const a = JSON.parse(safeGet(LEADS_KEY) || "[]").filter(l => l.id !== rec.id); safeSet(LEADS_KEY, JSON.stringify(a)); }
       try { localStorage.removeItem(k); } catch {}
       flash("ok", "인터뷰 신청을 취소하고 연락처를 지웠어요."); render();
-    } catch (e) { $("#ivErr").innerHTML = `<p class="err">${esc(e.message)}</p>`; }
-  };
-  const ph = $("#ivPhone");
-  if (ph) ph.oninput = () => {   // 입력하는 대로 010-1234-5678 꼴로
-    const d = ph.value.replace(/[^0-9]/g, "").slice(0, 11);
-    ph.value = d.length < 4 ? d : d.length < 8 ? `${d.slice(0, 3)}-${d.slice(3)}` : `${d.slice(0, 3)}-${d.slice(3, d.length - 4)}-${d.slice(-4)}`;
-  };
-  const b = $("#ivBtn"); if (!b) return;
-  b.onclick = async () => {
-    const box = $("#ivBox"), role = box.dataset.role, pid = box.dataset.pid, digits = $("#ivPhone").value.replace(/[^0-9]/g, "");
-    if (!/^01[016789][0-9]{7,8}$/.test(digits)) { $("#ivErr").innerHTML = '<p class="err">휴대폰 번호를 확인해 주세요. (예: 010-1234-5678)</p>'; return; }
-    if (!$("#ivAgree").checked) { $("#ivErr").innerHTML = '<p class="err">개인정보 수집·이용에 동의해야 신청할 수 있어요.</p>'; return; }
-    b.disabled = true;
-    try {
-      if (REMOTE) {
-        const j = await api("/api/lead", { method: "POST", body: { phone: digits, agree: true, notice: LEAD_NOTICE, role, party: pid, ch: currentSource() } });
-        safeSet(leadKey(pid, role), JSON.stringify({ id: j.id, token: j.token }));
-      } else {
-        const id = randHex(8), t = new Date().toISOString();
-        const a = JSON.parse(safeGet(LEADS_KEY) || "[]");
-        a.push({ id, t, role, party: pid, phone: $("#ivPhone").value, src: (loadAll().parties[pid] || {}).src || currentSource(), consent: { agreed: true, at: t, notice: LEAD_NOTICE, items: "휴대폰 번호", keep_days: LEAD_KEEP_DAYS } });
-        safeSet(LEADS_KEY, JSON.stringify(a)); safeSet(leadKey(pid, role), JSON.stringify({ id }));
-      }
-      track("interview_signup", { role, party: pid }); render();
-    } catch (e) { b.disabled = false; $("#ivErr").innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+    } catch (e) { cancel.disabled = false; box.querySelector("[data-iv-error]").textContent = e.message; }
   };
 }
 // ------------------------------------------------------------ 호스트
@@ -2195,6 +2210,7 @@ function hostView(id) {
     <nav class="tabs host-tabs" role="tablist" aria-label="파티 준비 단계">${tabs.map(([k, t]) => `<button role="tab" data-tab="${k}" aria-selected="${ui.tab === k}">${t}</button>`).join("")}</nav>
     <p class="tabdesc host-tabdesc">${desc[ui.tab] || desc.guests}</p>
     <section class="host-stage host-stage-${ui.tab}">${body(p, agg)}</section>
+    ${interviewCard("host", p.id)}
   </main>`;
 }
 function inviteUrl(p) { const url = new URL(location.href); if (url.searchParams.get("landing") === "alcohol_free" || isInstagramAlcoholFreeLanding()) { for (const k of [...url.searchParams.keys()]) if (k === "landing" || k.startsWith("utm_") || k === "src" || k === "placement" || k === "fbclid") url.searchParams.delete(k); } url.hash = "/p/" + p.invite_code; return url.href; }
@@ -2218,7 +2234,6 @@ function guestsTab(p, agg) {
   ${agg.guestCount ? `<p class="host-preference-footer">매운 정도: ${esc(spiceLabel(agg.spice))}${drinks ? ` · 음료: ${esc(drinks)}` : ""}</p>` : ""}
   ${p.guests.some((g) => g.message) ? `<div class="card host-messages"><b>게스트가 남긴 한마디</b><ul class="list msgs">${p.guests.filter((g) => g.message).map((g) => `<li>"${esc(g.message)}" <span class="muted">— ${esc(g.anonymous ? K.ANON : g.nickname)}</span></li>`).join("")}</ul></div>` : ""}
   </div>
-  ${safeGet(`kook.shared.${p.id}`) ? interviewCard("host", p.id) : ""}
   <details class="card host-details"><summary>링크를 쓰지 않는 게스트 대신 입력하기</summary>
     <form id="hostCard" novalidate>${cardForm("h_", null, true)}<div id="hcErr"></div><button type="submit" style="margin-top:12px">추가</button></form></details>
   ${p.guests.length ? `<details class="card host-details"><summary>카드를 낸 게스트 ${p.guests.length}명</summary><ul class="list">${p.guests.map((g) => `<li class="row" style="align-items:center"><span>${esc(g.anonymous ? K.ANON : g.nickname)}${g.by_host ? " <span class='muted'>(호스트 입력)</span>" : ""}</span>${g.by_host ? `<button class="small" style="flex:0 0 auto" data-del="${esc(g.id)}" type="button">삭제</button>` : ""}</li>`).join("")}</ul></details>` : ""}`;
@@ -2277,7 +2292,8 @@ function openShare(p, copied, hostCodeOnce) {
     <p class="sh-status" id="shStatus" role="status" aria-live="polite"></p>
   </div>`;
   const prev = document.activeElement;
-  const close = () => { el.remove(); document.removeEventListener("keydown", onKey); if (location.hash === "#/host/" + p.id) { ui.tab = "plan"; render(); document.querySelector('[data-tab="plan"]')?.focus({preventScroll:true}); window.scrollTo(0,0); } else if (prev && prev.focus && document.contains(prev)) prev.focus(); };
+  const advance = () => { if (location.hash !== "#/host/" + p.id) return; ui.tab = "plan"; render(); document.querySelector('[data-tab="plan"]')?.focus({preventScroll:true}); window.scrollTo(0,0); };
+  const close = () => { el.remove(); document.removeEventListener("keydown", onKey); if (location.hash === "#/host/" + p.id) { if (hostCodeOnce && !safeGet(interviewSeen(p.id)) && !safeGet(leadKey(p.id, "host"))) openInterview(p, advance); else advance(); } else if (prev && prev.focus && document.contains(prev)) prev.focus(); };
   const onKey = (e) => { if (e.key === "Escape") close(); };
   const say = (t) => { el.querySelector("#shStatus").textContent = t; };
   el.onclick = (e) => { if (e.target === el) close(); };
@@ -2527,6 +2543,7 @@ function render() {
     document.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => { ui.tab = b.dataset.tab; render(); }));
     const agg = K.aggregate(p.guests);
     ({ guests: bindGuestsTab, plan: bindPlanTab, prep: bindPrepTab }[ui.tab] || bindGuestsTab)(p, agg);
+    bindInterview();
   } else if ((m = h.match(/^#\/p\/([A-Za-z0-9]*)$/))) { app.innerHTML = guestView(m[1]); bindGuest(m[1]); }
   else if ((m = h.match(/^#\/new\/(\d)$/))) { app.innerHTML = newView(+m[1]); bindNew(); }
   else if (h === "#/ops") { app.innerHTML = opsView(); bindOps(); }
@@ -2616,8 +2633,8 @@ function opsSummary(data) {
     <p class="muted">초대 링크 전달 방법: 카카오톡 ${via.kakao}회 · 인스타그램 ${via.instagram}회 · 링크 복사 ${via.copy}회</p>
     <p class="muted">바로 주문(준비 중) 버튼 클릭: 재료 ${soon.groceries}회 · 밀키트 ${soon.mealkit}회 · 배달 ${soon.delivery}회</p>
     <h2>인터뷰 신청 <span class="muted" style="font-size:15px;font-weight:400">${leads.length}건 · 신청일로부터 ${LEAD_KEEP_DAYS}일 뒤 자동 삭제</span></h2>
-    ${leads.length ? `<div class="ops-table"><table><thead><tr><th scope="col">신청 시각</th><th scope="col">역할</th><th scope="col">채널</th><th scope="col">휴대폰 번호</th><th scope="col">동의 시각</th><th scope="col">안내 버전</th></tr></thead>
-      <tbody>${leads.map((l) => { const ch = normChannel(l.src); return `<tr><th scope="row">${esc(fmtTime(l.t))}</th><td>${l.role === "guest" ? "게스트" : "호스트"}</td><td>${esc(CH_LABEL[ch] || ch)}</td><td>${esc(l.phone)}</td><td>${l.consent ? esc(fmtTime(l.consent.at)) : "기록 없음"}</td><td>${l.consent ? esc(l.consent.notice) : "–"}</td></tr>`; }).join("")}</tbody></table></div>` : '<p class="muted">아직 신청이 없어요.</p>'}
+    ${leads.length ? `<div class="ops-table"><table><thead><tr><th scope="col">신청 시각</th><th scope="col">역할</th><th scope="col">채널</th><th scope="col">이메일 / 기존 연락처</th><th scope="col">동의 시각</th><th scope="col">안내 버전</th></tr></thead>
+      <tbody>${leads.map((l) => { const ch = normChannel(l.src); return `<tr><th scope="row">${esc(fmtTime(l.t))}</th><td>${l.role === "guest" ? "게스트" : "호스트"}</td><td>${esc(CH_LABEL[ch] || ch)}</td><td>${esc(l.email || l.phone || "")}</td><td>${l.consent ? esc(fmtTime(l.consent.at)) : "기록 없음"}</td><td>${l.consent ? esc(l.consent.notice) : "–"}</td></tr>`; }).join("")}</tbody></table></div>` : '<p class="muted">아직 신청이 없어요.</p>'}
     <button type="button" class="small" id="opsCsv">CSV 내려받기</button>` };
 }
 function opsView() {
@@ -2646,10 +2663,10 @@ function bindOps() {
 }
 function downloadOpsCsv(data) {
   const ev = (data && data.events) || [], leads = (data && data.leads) || [];
-  const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const csv = ["kind,time,event_or_role,channel,channel_label,role,visitor,party,phone,consent_at,notice_version"]
-    .concat(ev.map((e) => { const ch = e.ch || normChannel(e.src); return ["event", e.t, e.kind ? `${e.ev}:${e.kind}` : e.ev, ch, CH_LABEL[ch] || ch, e.role || "", e.vid || "", e.party || "", "", "", ""].map(q).join(","); }),
-      leads.map((l) => { const ch = normChannel(l.src); return ["lead", l.t, l.role, ch, CH_LABEL[ch] || ch, l.role, "", l.party, l.phone, l.consent ? l.consent.at : "", l.consent ? l.consent.notice : ""].map(q).join(","); }))
+  const q = (v) => { let x = String(v ?? ""); if (/^[=+\-@\t\r]/.test(x)) x = "'" + x; return `"${x.replace(/"/g, '""')}"`; };
+  const csv = ["kind,time,event_or_role,channel,channel_label,role,visitor,party,phone,consent_at,notice_version,email"]
+    .concat(ev.map((e) => { const ch = e.ch || normChannel(e.src); return ["event", e.t, e.kind ? `${e.ev}:${e.kind}` : e.ev, ch, CH_LABEL[ch] || ch, e.role || "", e.vid || "", e.party || "", "", "", "", ""].map(q).join(","); }),
+      leads.map((l) => { const ch = normChannel(l.src); return ["lead", l.t, l.role, ch, CH_LABEL[ch] || ch, l.role, l.vid || "", l.party, l.phone || "", l.consent ? l.consent.at : "", l.consent ? l.consent.notice : "", l.email || ""].map(q).join(","); }))
     .join("\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" })); a.download = "kook_tracking.csv"; a.click();
 }
