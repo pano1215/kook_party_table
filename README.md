@@ -11,7 +11,7 @@ KAIST APP 창업 프로그램 프로젝트. 예전 이름은 '쿸(kook)'이며 2
 - 2차 광고: A01 논알콜·하이엔드, A02 논알콜·가성비, A03 가벼운 음주·하이엔드, A04 가벼운 음주·가성비 × 20/30/40/50대 × F/M = 32개 세트(각 1개 광고). 세트당 일 5,000원, 총 일 160,000원, 3일 예상 480,000원(지출 상한 아님). 종료 예정 12/05 23:59. 32개 초안 생성 확인, 실제 게시·승인·지출 미확인. 초기 40세트/4일 계획은 역사적 기록.
 - 유효 EXP02 광고는 공통 랜딩, 기타 Instagram 유입은 기존 논알콜 랜딩, 일반 직접 방문은 일반 홈.
 - 운영자: 채널/32개 광고별 퍼널, 클릭→파티 목록→등록자 익명 ID/파티/행동 타임라인, 동의한 호스트의 인터뷰 연락처 및 CSV. 실명·실제 연령/성별 미수집. 닉네임은 초대 문구에 사용하며 기존 ops 상세 API에는 추가 노출하지 않음.
-- 카카오톡: SDK 준비 완료 후 버튼 클릭에서 직접 공유 요청, 기본 텍스트 200자에 맞춰 문구 축약. 실패 시 재시도/메시지 복사 선택. 12/03 공유 오류 재보고 후 코드 보완, 정확한 오류 코드 및 운영 실동작 미확인.
+- 카카오톡: SDK 준비 완료 후 버튼 클릭에서 직접 공유 요청, 기본 텍스트 200자에 맞춰 문구 축약. 실패 시 재시도/메시지 복사 선택. 12/03 공유 오류 재보고 후 코드 보완, 4019 인증 오류 확인, 운영 실동작 미해결.
 - 코드 main 반영, 배포 상태, 운영 E2E 검증을 구분한다. 최신 배포 성공 미확인. 관련 [#29](https://github.com/pano1215/kook_party_table/issues/29), [#30](https://github.com/pano1215/kook_party_table/issues/30), [#31](https://github.com/pano1215/kook_party_table/issues/31), [#32](https://github.com/pano1215/kook_party_table/issues/32).
 
 ## 인스타그램 전체 유입 논알콜 랜딩 (2026-11-27, 당시 기준; EXP02 예외는 상단 참조)
@@ -346,7 +346,7 @@ KAIST APP 창업 프로그램 프로젝트. 예전 이름은 '쿸(kook)'이며 2
 - 로컬 HTML v2~v4 수정 검토 후 운영 코드 반영: 공통 랜딩 안내 제거, 링크 팝업 간소화/미리보기 제거, 이메일 필드 14px 라운드·그림자·포커스, 개인정보 고지 접기/펼치기, 인터뷰 안내 문구 변경. 작은 화면/펼친 고지는 접근성을 위해 스크롤 허용.
 - 카드 0장 테이블 꾸미기 안내의 X/Escape는 현재 탭 유지, 명시적 기다리기만 게스트 탭으로 이동. 호스트 닉네임 선택 입력(20자), DB 저장, 기존 파티 기본 호스트님. 커밋 33c0020, 2d39475, 7679a24, 1c919c7.
 - 감성형 초대 메시지(이모티콘/모임 정보). 긴 메시지로 직접 공유 경로 우회 발생 → 200자 이내 자동 조정 및 Kakao.Share.sendDefault 복구(cf435f9). 이후 사용자 공유 오류 재보고 → SDK 로딩 중 버튼 비활성화, 클릭에서 동기 공유 호출, 명시적인 재시도/메시지 복사 버튼 및 오류 안내(828825a).
-- JS 문법과 메시지 길이 테스트 통과. 운영 환경의 오류 코드·배포 성공·실제 카카오톡 전송 미확인. #32를 열어 두고 실제 오류 화면 및 도메인 설정, PC/모바일 테스트를 추적한다.
+- JS 문법과 메시지 길이 테스트 통과. 운영 환경의 오류 코드 4019 확인, 최신 배포 성공·실제 카카오톡 전송 미확인. #32를 열어 두고 실제 오류 화면 및 도메인 설정, PC/모바일 테스트를 추적한다.
 
 ### 다음에 확인할 것
 - 배포 주소의 `/api/health`에서 `"kind":"upstash","ok":true` 확인, 최신 배포를 Production으로 지정.
@@ -397,3 +397,10 @@ KAIST APP 창업 프로그램 프로젝트. 예전 이름은 '쿸(kook)'이며 2
 - Optional host nickname (max 20 characters) stored with the party, used in the invitation; omitted for existing parties defaults to 호스트님. Older clients that omit the field on update preserve the saved name. Guest API and ops projection are unchanged.
 - Korean invitation with emoji: direct Kakao SDK text template with length-safe message (200 JS code units maximum); synchronous click after SDK initialization. Retry and explicit full message + URL copy fallback. No inline message preview. Actual sharing remains under verification (#32).
 - Common landing copy simplified; campaign attribution unchanged. Compact share/interview dialogs, collapsible consent notice, rounded shadowed email input. Small viewports/expanded consent retain overflow access. Closing no-card prompt stays on plan tab; explicit wait still goes to guest tab.
+
+
+### 2026-12-03 — 카카오톡 공유 4019 오류 확인 (03:33 KST)
+- 모바일 sharer.kakao.com 화면에서 Error Code 4019 확인. 공유 창은 열리지만 카카오 인증 단계에서 실패. SDK 초기화/메시지 길이 개선만으로 해결되지 않음.
+- 공식 FAQ: https://developers.kakao.com/docs/ko/kakaotalk-share/faq
+- 우선 확인: 앱 > 플랫폼 키 > JavaScript 키 > JavaScript SDK 도메인에 https://mokku-party.vercel.app 등록, 동일 앱의 제품 링크 관리 > 웹 도메인에도 등록. 실제 접속 origin과 사용 중인 JavaScript 키가 일치해야 함. Vercel Production의 KAKAO_JS_KEY는 해당 앱 JavaScript 키인지 확인(키 값 공개 금지).
+- 앱 관리 콘솔 및 Vercel 환경변수 직접 변경 권한은 미확인. 설정 변경 및 실제 공유 성공 전까지 이슈 #32 open 유지.
