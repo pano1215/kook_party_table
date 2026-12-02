@@ -44,7 +44,7 @@ module.exports = async (req, res) => {
       // 호스트가 바꿀 수 있는 항목만 받는다. 코드·유입 채널·만든 시각 같은 값은 서버 것을 그대로 쓴다
       const plan = q.plan && typeof q.plan === "object" && !Array.isArray(q.plan) ? q.plan : null;
       const blocked = q.include_blocked && typeof q.include_blocked === "object" && !Array.isArray(q.include_blocked) ? q.include_blocked : {};
-      const next = { id: p.id, invite_code: p.invite_code, host_hash: p.host_hash, created_at: p.created_at, src: p.src, ad: p.ad || null, plan_made_at: p.plan_made_at, ...L.cleanParty(q), plan, include_blocked: blocked, guests, version: p.version + 1 };
+      const next = { id: p.id, invite_code: p.invite_code, host_hash: p.host_hash, created_at: p.created_at, src: p.src, ad: p.ad || null, plan_made_at: p.plan_made_at, ...L.cleanParty(q), host_name: q.host_name === undefined ? L.str(p.host_name, 20) : L.str(q.host_name, 20), plan, include_blocked: blocked, guests, version: p.version + 1 };
       // 새 추천인지: 앱이 추천할 때마다 plan.made_at 을 새로 찍는다(알레르기 확인 등으로 다시 저장할 때는 그대로)
       const stamp = (x) => (x && typeof x === "object" ? L.str(x.made_at, 30) || JSON.stringify(x.menus || []) : "");
       const newPlan = !!(next.plan && typeof next.plan === "object") && stamp(next.plan) !== stamp(p.plan);
