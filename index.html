@@ -1788,6 +1788,7 @@ function newView(i) {
         <button type="button" class="field-btn" id="timeBtn" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="timeLabel timeText"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="6.500"></circle><path d="M9 5.500 V9 L11.500 10.500"></path></svg><span id="timeText"></span></button>
         <div class="pop time" id="timePop" role="dialog" aria-label="시작 시각 고르기" hidden></div></div>
     </div>
+    <label for="pPlace">모임 장소(선택)</label><input id="pPlace" type="text" maxlength="50" placeholder="예: 우리 집, 친구 집, 예약한 공간"><p class="hint">입력한 장소는 카카오톡 초대 메시지에 함께 담겨요.</p>
     <div class="row"><div><label>인원(호스트 포함)</label>${stepper("pPeople", 4, K.MIN_PEOPLE, K.MAX_PEOPLE, "명")}<p class="hint" id="peopleHint">${K.MIN_PEOPLE}~${K.MAX_PEOPLE}명까지 정할 수 있어요.</p></div>
       <div><label>메뉴 개수</label>${stepper("pMenus", 4, K.MIN_MENUS, K.MAX_MENUS, "개")}<p class="hint" id="menuHint">${K.MIN_MENUS}~${K.MAX_MENUS}개까지 정할 수 있어요.</p></div></div>
     <fieldset class="opts"><legend>1인당 예산을 골라 주세요</legend><div class="chips">${BUDGET_PP.map(([v, l]) => `<label class="chip"><input type="radio" name="bpp" value="${v}" ${v === "30000" ? "checked" : ""}>${esc(l)}</label>`).join("")}</div>
@@ -1930,7 +1931,7 @@ function bindNew() {
   $("#newParty").onsubmit = async (e) => {
     e.preventDefault();
     const ms = [...document.querySelectorAll("input[name=methods]:checked")].map((x) => x.value);
-    const f = { name: $("#pName").value.trim(), date: $("#pDate").value, start: $("#pStart").value || "19:00", people: num("#pPeople"), menu_count: num("#pMenus"),
+    const f = { name: $("#pName").value.trim(), date: $("#pDate").value, start: $("#pStart").value || "19:00", place: $("#pPlace").value.trim().slice(0, 50), people: num("#pPeople"), menu_count: num("#pMenus"),
       budget: budgetVal(), budget_pp: budgetLabel(), kinds: kinds(), mood: $("#pMood").value, methods: ms, notes: $("#pNotes").value.trim() };
     const errs = K.validateParty(f.name, f.people, f.budget, f.menu_count, ms);
     if (!date()) errs.push("지난 날짜는 고를 수 없어요.");
@@ -2185,7 +2186,7 @@ function hostView(id) {
         <div class="host-ornament" aria-hidden="true"><span></span><b>✳</b></div>
         <p class="script">${esc(MOOD_EN[p.mood] || "home party")}</p>
         <h1>${esc(p.name)}</h1>
-        <p class="muted host-cover-meta">${esc(p.date)} ${esc(p.start)} · ${p.people}명 · ${p.budget_pp ? `1인당 ${esc(p.budget_pp)} (전체 ${won(p.budget)} 이하)` : `예산 ${won(p.budget)}`} · 메뉴 ${p.menu_count}개 · ${esc(p.mood)} · ${esc(p.methods.map(methodLabel).join(", "))}</p>
+        <p class="muted host-cover-meta">${esc(p.date)} ${esc(p.start)} · ${p.place ? esc(p.place) + " · " : ""}${p.people}명 · ${p.budget_pp ? `1인당 ${esc(p.budget_pp)} (전체 ${won(p.budget)} 이하)` : `예산 ${won(p.budget)}`} · 메뉴 ${p.menu_count}개 · ${esc(p.mood)} · ${esc(p.methods.map(methodLabel).join(", "))}</p>
         ${ended}
         ${p.kinds && p.kinds.length ? `<p class="muted host-cover-kinds">원하는 종류: ${esc(p.kinds.join(", "))}</p>` : ""}
       </div>
@@ -2239,9 +2240,28 @@ function loadKakao() {
     sc.onerror = () => { kakaoReady = null; no(new Error("load")); }; document.head.appendChild(sc);
   }));
 }
+function inviteMessage(p) {
+  const clean = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+  const raw = clean(p.date, 10);
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+  const day = m ? m[1] + "년 " + Number(m[2]) + "월 " + Number(m[3]) + "일" : "추후 안내";
+  const time = /^\d{2}:\d{2}$/.test(p.start || "") ? " " + p.start : "";
+  const people = Number(p.people);
+  return [
+    "💌 당신을 초대해요.",
+    "",
+    "모임명: " + (clean(p.name, 30) || "우리의 모임"),
+    "모임일시: " + day + time,
+    "모임장소: " + (clean(p.place, 50) || "추후 안내"),
+    "모임인원: " + (Number.isInteger(people) && people >= 2 && people <= 5 ? people + "명(호스트 포함)" : "추후 안내"),
+    "",
+    "취향을 알려주세요. 모두가 즐길 식탁을 준비할게요. ♡",
+    "모임꾸미기, 모꾸"
+  ].join("\n");
+}
 function openShare(p, copied, hostCodeOnce) {
   document.querySelector(".share-pop")?.remove();
-  const url = inviteUrl(p), msg = `${p.name}에 초대해요! 좋아하는 음식과 못 먹는 음식을 1분만 알려 주세요.`;
+  const url = inviteUrl(p), msg = inviteMessage(p);
   const el = document.createElement("div"); el.className = "share-pop";
   el.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-labelledby="shTitle">
     <button type="button" class="icon-btn sh-close" id="shClose" aria-label="닫기"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 4 L14 14 M14 4 L4 14"></path></svg></button>
@@ -2273,7 +2293,7 @@ function openShare(p, copied, hostCodeOnce) {
     countShare(p, "kakao");
     try { const K_ = await loadKakao(); K_.Share.sendDefault({ objectType: "text", text: msg, link: { mobileWebUrl: url, webUrl: url }, buttonTitle: "취향 알려 주기" }); say("카카오톡 보내기 창을 열었어요."); return; } catch {}
     if (navigator.share) { try { await navigator.share({ title: p.name, text: msg, url }); say("공유 창에서 카카오톡을 골라 보내 주세요."); return; } catch (e) { if (e && e.name === "AbortError") return; } }
-    const ok = await copyText(url); say(ok ? "링크를 복사했어요. 카카오톡 대화방에 붙여 넣어 보내 주세요." : "위 링크를 복사해 카카오톡 대화방에 붙여 넣어 주세요.");
+    const ok = await copyText(msg + "\n\n" + url); say(ok ? "초대 메시지와 링크를 복사했어요. 카카오톡 대화방에 붙여 넣어 보내 주세요." : "위 링크를 복사해 카카오톡 대화방에 붙여 넣어 주세요.");
   };
   el.querySelector(copied ? "#shKakao" : "#shCopy").focus();
 }
