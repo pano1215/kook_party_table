@@ -229,6 +229,8 @@ button.small{min-height:38px;border-radius:12px}
 .pick .h1x,.pick .h2x{height:78px}
 .q{font-size:18px;margin-top:24px}
 .ops-table .rate{color:var(--navy)}
+.ops-link{background:transparent!important;border:0!important;box-shadow:none!important;color:var(--navy);padding:2px 0!important;text-decoration:underline;text-underline-offset:3px;font-weight:650;text-align:left;cursor:pointer}.ops-link:focus-visible{outline:2px solid var(--navy);outline-offset:3px}
+.ops-drill{margin:18px 0;padding:18px;border-radius:16px;border:1px solid var(--line);background:var(--paper,#fff);overflow-wrap:anywhere}.ops-drill[hidden]{display:none}.ops-drill h3{margin:0 0 8px}.ops-drill .ops-table table{min-width:620px}.ops-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:8px 14px;margin:12px 0}.ops-meta div{padding:8px 0;border-bottom:1px solid var(--line)}.ops-meta dt{font-size:12px;color:var(--quiet)}.ops-meta dd{margin:4px 0 0;font-weight:600}.ops-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.ops-timeline{padding-left:18px}.ops-timeline li{margin:6px 0}
 .privacy{background:var(--mist)}
 /* 첫 화면 */
 .hello{display:grid;gap:18px;margin:6px 0 10px}
@@ -2658,12 +2660,12 @@ function personaRows(events, leads = []) {
 const PERSONA_LABELS={A01:"논알콜 · 하이엔드",A02:"논알콜 · 가성비",A03:"가벼운 음주 · 하이엔드",A04:"가벼운 음주 · 가성비"};
 function personaReport(ev,leads) {
  const rows=personaRows(ev,leads);
- return `<h2>2차 광고 · 페르소나별 성과</h2><p class="muted">32개 타깃별 누적 기록. 타깃 코드는 실제 이용자의 성향을 증명하지 않습니다. 방문자는 셀 내 익명 ID 중복 제거, 전환은 파티 ID 중복 제거. 핵심 전환: 실제 게스트 카드 제출 후 비시연 메뉴 추천. 파티/방문 비율은 한 사람이 여러 파티를 만들면 100%를 넘을 수 있습니다.</p><div class="ops-table"><table><thead><tr><th>광고 코드</th><th>콘셉트</th><th>타깃</th><th>방문자</th><th>파티 생성</th><th>초대 공유</th><th>카드 수신</th><th>추천</th><th>핵심 전환</th><th>파티/방문</th><th>핵심/생성</th><th>인터뷰(유효)</th></tr></thead><tbody>${rows.map(r=>{const [c,a,g]=r.code.split("-");return `<tr><th>${esc(r.code)}</th><td>${esc(PERSONA_LABELS[c])}</td><td>${a}대 ${g==="F"?"여성":"남성"}</td><td>${r.visitors}</td><td>${r.created}</td><td>${r.shared}</td><td>${r.carded}</td><td>${r.planned}</td><td><b>${r.qualified}</b></td><td>${pct(r.created,r.visitors)}</td><td>${pct(r.qualified,r.created)}</td><td>${r.interviews}</td></tr>`;}).join("")}</tbody></table></div><p class="muted">광고비·노출·클릭은 Meta에서 확인합니다. 서버 최근 50,000개 이벤트 범위입니다.</p>`;
+ return `<h2>2차 광고 · 페르소나별 성과</h2><p class="muted">32개 타깃별 누적 기록. 타깃 코드는 실제 이용자의 성향을 증명하지 않습니다. 방문자는 셀 내 익명 ID 중복 제거, 전환은 파티 ID 중복 제거. 핵심 전환: 실제 게스트 카드 제출 후 비시연 메뉴 추천. 파티/방문 비율은 한 사람이 여러 파티를 만들면 100%를 넘을 수 있습니다.</p><div class="ops-table"><table><thead><tr><th>광고 코드</th><th>콘셉트</th><th>타깃</th><th>방문자</th><th>파티 생성</th><th>초대 공유</th><th>카드 수신</th><th>추천</th><th>핵심 전환</th><th>파티/방문</th><th>핵심/생성</th><th>인터뷰(유효)</th></tr></thead><tbody>${rows.map(r=>{const [c,a,g]=r.code.split("-");return `<tr><th><button type="button" class="ops-link" data-ops-cell="${esc(r.code)}">${esc(r.code)} ↗</button></th><td>${esc(PERSONA_LABELS[c])}</td><td>${a}대 ${g==="F"?"여성":"남성"}</td><td>${r.visitors}</td><td>${r.created}</td><td>${r.shared}</td><td>${r.carded}</td><td>${r.planned}</td><td><b>${r.qualified}</b></td><td>${pct(r.created,r.visitors)}</td><td>${pct(r.qualified,r.created)}</td><td>${r.interviews}</td></tr>`;}).join("")}</tbody></table></div><p class="muted">광고비·노출·클릭은 Meta에서 확인합니다. 서버 최근 50,000개 이벤트 범위입니다.</p>`;
 }
 function opsSummary(data) {
   const ev = data.events || [], leads = data.leads || [];
   const { rows, total } = funnelRows(ev);
-  const tr = (label, r, cls = "") => `<tr class="${cls}"><th scope="row">${esc(label)}</th>${FUNNEL.map(([k]) => `<td>${r[k]}</td>`).join("")}
+  const tr = (label, r, cls = "", channel = "") => `<tr class="${cls}"><th scope="row">${channel ? `<button type="button" class="ops-link" data-ops-channel="${esc(channel)}">${esc(label)} ↗</button>` : esc(label)}</th>${FUNNEL.map(([k]) => `<td>${r[k]}</td>`).join("")}
     <td class="rate">${pct(r.created, r.visitors)}</td><td class="rate">${pct(r.sharedParties, r.created)}</td><td class="rate">${pct(r.carded, r.created)}</td><td class="rate">${pct(r.plannedParties, r.created)}</td></tr>`;
   const others = { delivery_click: 0, interview_signup: 0 }, soon = { groceries: 0, mealkit: 0, delivery: 0 };
   const via = { kakao: 0, instagram: 0, copy: 0 };
@@ -2675,12 +2677,13 @@ function opsSummary(data) {
     </div>
     <div class="ops-table"><table>
       <thead><tr><th scope="col">채널</th>${FUNNEL.map(([, l, d]) => `<th scope="col" title="${esc(d)}">${l}</th>`).join("")}<th scope="col" class="rate">방문→파티</th><th scope="col" class="rate">파티→링크</th><th scope="col" class="rate">파티→카드</th><th scope="col" class="rate">파티→추천</th></tr></thead>
-      <tbody>${rows.map(([k, r]) => tr(CH_LABEL[k] || k, r)).join("")}${tr("합계", total, "sum")}</tbody>
+      <tbody>${rows.map(([k, r]) => tr(CH_LABEL[k] || k, r, "", k)).join("")}${tr("합계", total, "sum", "*")}</tbody>
     </table></div>
     <p class="muted">파티에 딸린 행동(링크 전달·게스트 방문·카드·추천)은 호스트가 처음 들어온 채널로 묶어 세요. 비율의 분모는 왼쪽 단계 값이에요. 기록 ${ev.length.toLocaleString()}건 · 배달앱 이동 ${others.delivery_click}회 · 인터뷰 신청 ${leads.length}건</p>
     <p class="muted">초대 링크 전달 방법: 카카오톡 ${via.kakao}회 · 인스타그램 ${via.instagram}회 · 링크 복사 ${via.copy}회</p>
     <p class="muted">바로 주문(준비 중) 버튼 클릭: 재료 ${soon.groceries}회 · 밀키트 ${soon.mealkit}회 · 배달 ${soon.delivery}회</p>
     ${personaReport(ev, leads)}
+    <section id="opsDrill" class="ops-drill" aria-label="파티 및 등록자 상세 조회" aria-live="polite" hidden></section>
     <h2>인터뷰 신청 <span class="muted" style="font-size:15px;font-weight:400">${leads.length}건 · 신청일로부터 ${LEAD_KEEP_DAYS}일 뒤 자동 삭제</span></h2>
     ${leads.length ? `<div class="ops-table"><table><thead><tr><th scope="col">신청 시각</th><th scope="col">역할</th><th scope="col">채널</th><th scope="col">이메일 / 기존 연락처</th><th scope="col">동의 시각</th><th scope="col">안내 버전</th></tr></thead>
       <tbody>${leads.map((l) => { const ch = normChannel(l.src); return `<tr><th scope="row">${esc(fmtTime(l.t))}</th><td>${l.role === "guest" ? "게스트" : "호스트"}</td><td>${esc(CH_LABEL[ch] || ch)}</td><td>${esc(l.email || l.phone || "")}</td><td>${l.consent ? esc(fmtTime(l.consent.at)) : "기록 없음"}</td><td>${l.consent ? esc(l.consent.notice) : "–"}</td></tr>`; }).join("")}</tbody></table></div>` : '<p class="muted">아직 신청이 없어요.</p>'}
@@ -2698,13 +2701,73 @@ function opsView() {
 }
 function localOps() { try { return { events: JSON.parse(safeGet(EVENTS_KEY) || "[]"), leads: JSON.parse(safeGet(LEADS_KEY) || "[]") }; } catch { return { events: [], leads: [] }; } }
 let OPS = null;   // 화면에 띄운 운영 기록(CSV용)
+
+function opsCreated(events,channel,cell){
+  const by=new Map();
+  for(const e of events){
+    if(e.ev!=="party_created"||!/^[a-f0-9]{16}$/.test(e.party||""))continue;
+    if(cell?normAd(e.ad)?.utm_content!==cell:channel!=="*"&&normChannel(e.ch||e.src)!==channel)continue;
+    if(!by.has(e.party)||String(e.t)<String(by.get(e.party).t))by.set(e.party,e);
+  }
+  return [...by.values()].sort((a,b)=>String(b.t).localeCompare(String(a.t)));
+}
+function opsContact(leads,id){
+  return leads.filter(l=>l.party===id&&l.role==="host"&&l.consent?.agreed===true&&l.consent?.notice&&(l.email||l.phone)&&Number.isFinite(Date.parse(l.t))&&Date.parse(l.t)+90*86400000>Date.now()).sort((a,b)=>String(b.t).localeCompare(String(a.t)));
+}
+function bindOpsDrill(){
+  const panel=$("#opsDrill");if(!panel||!OPS)return;
+  const snapshot=OPS;let seq=0,selection=null;
+  const valid=token=>token===seq&&panel.isConnected&&OPS===snapshot;
+  const key=()=>$("#opsKey")?.value.trim()||safeGet("kook.opskey",sessionStorage)||"";
+  const show=(html,scroll=false)=>{panel.hidden=false;panel.innerHTML=html;if(scroll)panel.scrollIntoView({block:"start",behavior:"smooth"});};
+  const close=()=>{++seq;panel.hidden=true;panel.innerHTML="";selection=null;};
+  const toolbar=(title,back=false)=>`<div class="ops-toolbar"><div><p class="muted">채널 / 광고 → 생성 파티 → 등록자 상세</p><h3>${esc(title)}</h3></div><div>${back?'<button class="small" type="button" data-ops-back>← 파티 목록</button> ':''}<button class="small" type="button" data-ops-close>닫기</button></div></div>`;
+  function localParty(id,detail){
+    const p=loadAll().parties[id];if(!p)return{id,available:false};
+    const out={id,available:true,name:p.name,date:p.date,start:p.start,people:p.people,mood:p.mood,created_at:p.created_at,src:p.src,ad:p.ad};
+    return detail?{...out,budget:p.budget,budget_pp:p.budget_pp,menu_count:p.menu_count,kinds:p.kinds,methods:p.methods,card_count:(p.guests||[]).filter(g=>!g.by_host).length,host_card_count:(p.guests||[]).filter(g=>g.by_host).length,has_plan:!!p.plan}:out;
+  }
+  async function list(channel,cell,page=0,scroll=true){
+    const token=++seq,title=cell||(channel==="*"?"전체 채널":CH_LABEL[channel]||channel);
+    const all=opsCreated(snapshot.events||[],channel,cell),size=30,pages=Math.max(1,Math.ceil(all.length/size));
+    page=Math.max(0,Math.min(page,pages-1));selection={channel,cell,page,title};
+    const batch=all.slice(page*size,(page+1)*size);
+    show(toolbar(title+" · 생성된 파티 "+all.length+"개")+'<p class="muted">파티 정보를 불러오는 중이에요.</p>',scroll);
+    try{
+      const data=batch.length?(REMOTE?(await api("/api/ops?party_ids="+encodeURIComponent(batch.map(e=>e.party).join(",")),{headers:{"x-ops-key":key()}})).parties:batch.map(e=>localParty(e.party,false))):[];
+      if(!valid(token))return;
+      const by=new Map(data.map(p=>[p.id,p]));
+      const rows=batch.map(e=>{const p=by.get(e.party)||{};return `<tr><th scope="row"><button type="button" class="ops-link" data-ops-party="${esc(e.party)}">${esc(p.available?p.name:"삭제/보관기간 만료된 파티")} ↗</button></th><td>${esc(fmtTime(e.t))}</td><td>${esc(p.available?[p.date,p.start].filter(Boolean).join(" "):"–")}</td><td>${esc(p.people??"–")}</td><td>${esc(normAd(e.ad)?.utm_content||"–")}</td><td>${p.available?"조회 가능":"기록만 남음"}</td></tr>`;}).join("");
+      show(toolbar(title+" · 생성된 파티 "+all.length+"개")+`<p class="muted">파티 이름을 클릭하면 등록자와 이용 내역을 확인할 수 있어요. 생성 기록 기준이며 삭제·만료된 파티는 원본을 복원하지 않아요.</p>${rows?`<div class="ops-table"><table><thead><tr><th>파티 이름</th><th>등록 시각</th><th>모임 일시</th><th>인원</th><th>광고 코드</th><th>상태</th></tr></thead><tbody>${rows}</tbody></table></div><div class="ops-toolbar"><button type="button" class="small" data-ops-page="${page-1}" ${page===0?"disabled":""}>이전</button><span>${page+1} / ${pages}</span><button type="button" class="small" data-ops-page="${page+1}" ${page+1>=pages?"disabled":""}>다음</button></div>`:'<p class="muted">이 채널에서 생성된 파티가 없어요.</p>'}`);
+    }catch(e){if(valid(token))show(toolbar(title)+'<p class="err">'+esc(e.message)+'</p>');}
+  }
+  async function detail(id){
+    const selected=selection;if(!selected)return;
+    const created=opsCreated(snapshot.events||[],selected.channel,selected.cell).find(e=>e.party===id);if(!created)return;
+    const token=++seq;show(toolbar("파티 상세",true)+'<p class="muted">등록자 정보를 불러오는 중이에요.</p>');
+    try{
+      const p=REMOTE?(await api("/api/ops?party_id="+encodeURIComponent(id),{headers:{"x-ops-key":key()}})).party:localParty(id,true);
+      if(!valid(token))return;
+      const contacts=opsContact(snapshot.leads||[],id),ad=normAd(created.ad)||normAd(p.ad);
+      const meta=pairs=>'<dl class="ops-meta">'+pairs.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v===undefined||v===null||v===""?"미확인":v)}</dd></div>`).join("")+'</dl>';
+      const ev=(snapshot.events||[]).filter(e=>e.party===id).sort((a,b)=>String(a.t).localeCompare(String(b.t)));
+      const labels={party_created:"파티 생성",invite_shared:"초대 링크 공유",visit:"방문",card_sent:"게스트 카드 제출",plan_made:"메뉴 추천",interview_signup:"인터뷰 신청",delivery_click:"배달앱 이동",order_interest:"주문 관심"};
+      const counts=Object.fromEntries(["invite_shared","card_sent","plan_made"].map(k=>[k,ev.filter(e=>e.ev===k).length]));
+      const partyInfo=p.available?meta([["파티 이름",p.name],["모임 일시",[p.date,p.start].filter(Boolean).join(" ")],["모임 유형",p.mood],["인원",p.people+"명"],["전체 예산",Number.isFinite(p.budget)?p.budget.toLocaleString()+"원":null],["1인당 예산",p.budget_pp],["메뉴 개수",p.menu_count],["원하는 메뉴",(p.kinds||[]).join(", ")],["준비 방식",(p.methods||[]).join(", ")],["실제 게스트 카드",p.card_count+"장"],["호스트 입력 카드",p.host_card_count+"장"],["현재 추천",p.has_plan?"있음":"없음"]]):'<p class="muted">파티가 삭제되었거나 모임일 + 7일 보관기간이 지나 원본 정보를 조회할 수 없어요.</p>';
+      const contactInfo=contacts.length?contacts.map(l=>meta([["신청 연락처",l.email||l.phone],["신청 시각",fmtTime(l.t)],["동의 시각",l.consent?.at?fmtTime(l.consent.at):null],["신청 확인",l.consent?.notice==="2026-11-22.2"?"기존 신청 · 등록자 일치 미검증":"호스트 인증 신청"]])).join(""):'<p class="muted">인터뷰 신청 기록이 없어 연락처를 확인할 수 없어요. 모꾸는 회원가입 및 실명 수집을 하지 않아요.</p>';
+      show(toolbar(p.available?p.name:"기록만 남은 파티",true)+`<h4>등록자 정보</h4>${meta([["등록자 익명 ID",created.vid||null],["등록 시각",fmtTime(created.t)],["파티 ID",id],["유입 채널",CH_LABEL[normChannel(created.ch||created.src)]||normChannel(created.ch||created.src)],["광고 코드",ad?.utm_content],["Meta 광고 ID",ad?.meta_ad_id],["게재 위치",ad?.utm_term]])}${contactInfo}<p class="muted">익명 ID는 브라우저 기준이며 실명이나 동일 인물을 보장하지 않아요. 연락처는 인터뷰에 동의한 호스트 신청만 표시합니다.</p><h4>파티 정보</h4>${partyInfo}<h4>이용 행동</h4>${meta([["초대 공유",counts.invite_shared+"회"],["게스트 카드 제출",counts.card_sent+"회"],["메뉴 추천",counts.plan_made+"회"]])}<ol class="ops-timeline">${ev.slice(-100).map(e=>`<li>${esc(fmtTime(e.t))} · ${esc(labels[e.ev]||e.ev)}${e.kind==="personalized"?" (핵심 전환)":""}</li>`).join("")}</ol><p class="muted">최근 100개 행동 표시 · 집계는 남아 있는 이벤트 기록 기준</p>`);
+    }catch(e){if(valid(token))show(toolbar("파티 상세",true)+'<p class="err">'+esc(e.message)+'</p>');}
+  }
+  panel.onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.hasAttribute("data-ops-close"))close();else if(b.hasAttribute("data-ops-back")&&selection)list(selection.channel,selection.cell,selection.page,false);else if(b.hasAttribute("data-ops-page")&&selection)list(selection.channel,selection.cell,+b.dataset.opsPage,false);else if(b.dataset.opsParty)detail(b.dataset.opsParty);};
+  document.querySelectorAll("[data-ops-channel],[data-ops-cell]").forEach(b=>b.onclick=()=>list(b.dataset.opsChannel||"",b.dataset.opsCell||""));
+}
 function bindOps() {
   document.querySelectorAll("[data-chlink]").forEach((b) => (b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.chlink); b.textContent = "복사됨"; } catch { prompt("링크", b.dataset.chlink); } }));
   const bindCsv = () => { const c = $("#opsCsv"); if (c) c.onclick = () => downloadOpsCsv(OPS); };
-  if (!REMOTE) { OPS = localOps(); bindCsv(); return; }
+  if (!REMOTE) { OPS = localOps(); bindCsv(); bindOpsDrill(); return; }
   const load = async () => {
     const key = $("#opsKey").value.trim(); if (!key) return;
-    try { OPS = await api("/api/ops", { headers: { "x-ops-key": key } }); safeSet("kook.opskey", key, sessionStorage); $("#opsErr").innerHTML = ""; $("#opsOut").innerHTML = opsSummary(OPS).html; bindCsv(); }
+    try { OPS = await api("/api/ops", { headers: { "x-ops-key": key } }); safeSet("kook.opskey", key, sessionStorage); $("#opsErr").innerHTML = ""; $("#opsOut").innerHTML = opsSummary(OPS).html; bindCsv(); bindOpsDrill(); }
     catch (e) { $("#opsErr").innerHTML = `<p class="err">${esc(e.message)}</p>`; }
   };
   $("#opsForm").onsubmit = (e) => { e.preventDefault(); load(); };
