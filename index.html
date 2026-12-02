@@ -920,6 +920,28 @@ body .code, body .code *, body input[autocomplete="one-time-code"] {
 /* 호스트 인터뷰 모집 */
 .host-interview-pop{position:fixed;inset:0;margin:auto;width:min(420px,calc(100% - 28px));max-height:calc(100dvh - 28px);overflow:auto;border:1px solid #ded9cc;border-radius:22px;padding:26px 20px 18px;background:#fbf8f0;color:#405347;box-shadow:0 20px 60px #24382c40;text-align:center;box-sizing:border-box}
 .host-interview-pop::backdrop{background:rgba(34,56,74,.48)}.host-interview-pop h2{font-size:23px;margin:4px 0 8px}.host-interview-pop .script{margin:0;color:#9a8069;font-size:13px}.iv-art{font-size:42px;color:#b98279;line-height:1.1}.iv-reward{background:#ede8db;border-radius:14px;padding:12px;margin:14px 0;display:grid;gap:4px;font-size:13px}.iv-reward b{font-size:28px;color:#46594c}.iv-reward small{font-size:11px;color:#726f64}.host-interview-pop form{text-align:left}.host-interview-pop .privacy{font-size:12px;margin:12px 0}.host-interview-pop .privacy table{font-size:12px}.host-interview-pop .privacy th{width:25%}.host-interview-pop .privacy td{overflow-wrap:anywhere}.host-interview-pop .check{font-size:13px}.host-interview-pop .primary{background:#506655;border-color:#506655;color:#fff}.host-interview-pop .iv-later{border:0;background:transparent;color:#777369;font-size:13px;margin-top:6px}.host-interview-pop #ivErr{color:#a33;font-size:13px;margin:6px 0}.interview-entry{margin-top:18px}.interview-entry p{margin:5px 0}
+/* Interview email field and compact sharing dialogs — v4 */
+.share-pop:not(.menu-pop) .box{padding:20px 20px 16px;max-height:calc(100dvh - 28px);overflow-y:auto;scrollbar-width:thin}
+.share-pop:not(.menu-pop) .muted{margin-bottom:8px}
+.share-pop:not(.menu-pop) .sh-art svg{height:40px}
+.host-interview-pop{width:min(440px,calc(100% - 28px));padding:20px 20px 14px;max-height:calc(100dvh - 24px);overflow:auto;scrollbar-width:thin}
+.host-interview-pop .iv-art{font-size:34px}
+.host-interview-pop h2{font-size:21px;margin:4px 0 7px}
+.host-interview-pop > p.muted{font-size:13px;line-height:1.55;margin:6px 0}
+.host-interview-pop .iv-reward{padding:10px;margin:10px 0;gap:3px}
+.host-interview-pop .iv-reward b{font-size:26px}
+.host-interview-pop .privacy{background:transparent;padding:0;margin:9px 0}
+.host-interview-pop .privacy details{background:#f4efe4;border:1px solid #e3dccd;border-radius:12px;padding:10px 12px}
+.host-interview-pop .privacy summary{cursor:pointer;font-weight:700;list-style:none;display:flex;align-items:center;justify-content:space-between}
+.host-interview-pop .privacy summary::-webkit-details-marker{display:none}
+.host-interview-pop .privacy summary::after{content:"＋";font-size:16px;color:#506655}
+.host-interview-pop .privacy details[open] summary::after{content:"−"}
+.host-interview-pop .privacy table{margin-top:10px}
+.host-interview-pop #ivEmail{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;appearance:none;-webkit-appearance:none;font:inherit;font-size:16px;line-height:1.5;padding:13px 16px;margin:7px 0 10px;border:1px solid #d9ded3;border-radius:14px;background:#fffefa;color:#405347;box-shadow:0 4px 12px rgba(64,83,71,.09),0 1px 3px rgba(64,83,71,.04);transition:border-color .18s ease,box-shadow .18s ease;outline-offset:3px}
+.host-interview-pop #ivEmail::placeholder{color:#928e85;opacity:1}
+.host-interview-pop #ivEmail:focus{border-color:#78917e;outline:2px solid #78917e;box-shadow:0 5px 16px rgba(64,83,71,.12)}
+.host-interview-pop label[for="ivEmail"]{display:block;font-weight:600;color:#405347}
+@media(prefers-reduced-motion:reduce){.host-interview-pop #ivEmail{transition:none}}
 </style>
 </head>
 <body>
@@ -1746,7 +1768,7 @@ function homeView() {
       <div class="hero-copy">
         <div class="hero-ornament" aria-hidden="true"><span class="line-mark"></span><span class="flower-mark">✳</span></div>
         <h1>${dinner ? "술 없이\n즐거운 저녁" : "집에서\n좀 더 특별하게"}</h1>
-        ${dinner ? `<div class="dinner-story"><p class="dinner-quote">“뭐 먹고 싶어?”라는 물음에 돌아오는 “난 다 좋아!”</p><p>메뉴를 고민하는 호스트도, 못 먹는 음식이나 알러지를 이야기하기 조심스러운 게스트도 마음이 편할 수 있도록.</p><p>모임꾸미기, 모꾸가 모두의 취향을 모아 함께 즐길 수 있는 메뉴를 추천해 드려요.</p><p>좋아하는 사람들과 맛있는 음식, 따뜻한 이야기로 채우는 시간.</p><p class="dinner-ending">모꾸와 함께 술 없이도 특별한 저녁을 만들어 봐요.</p></div><a class="btn primary dinner-cta" href="#/new/${DEFAULT_MOOD}">논알콜 홈파티 준비하기 ${HEART("var(--coral)",16)}</a>` : `<p>"모임꾸미기-모꾸"와 함께 좋아하는 사람들을 위한 소중한 파티를 준비해요. 친구가 못 먹는 음식이 있어 곤란했던 고민, 모꾸가 부담 없이 챙길게요.</p>${currentAd() ? `<p>게스트의 취향과 알러지, 예산에 맞춰 모두가 함께 즐길 메뉴를 추천해 드려요.</p><a class="btn primary" href="#/new/${DEFAULT_MOOD}">홈파티 준비하기 ${HEART("var(--coral)",16)}</a><p class="muted" style="font-size:11px">서비스 개선을 위해 광고 유입 코드와 익명 이용 기록을 집계합니다.</p>` : ""}`}
+        ${dinner ? `<div class="dinner-story"><p class="dinner-quote">“뭐 먹고 싶어?”라는 물음에 돌아오는 “난 다 좋아!”</p><p>메뉴를 고민하는 호스트도, 못 먹는 음식이나 알러지를 이야기하기 조심스러운 게스트도 마음이 편할 수 있도록.</p><p>모임꾸미기, 모꾸가 모두의 취향을 모아 함께 즐길 수 있는 메뉴를 추천해 드려요.</p><p>좋아하는 사람들과 맛있는 음식, 따뜻한 이야기로 채우는 시간.</p><p class="dinner-ending">모꾸와 함께 술 없이도 특별한 저녁을 만들어 봐요.</p></div><a class="btn primary dinner-cta" href="#/new/${DEFAULT_MOOD}">논알콜 홈파티 준비하기 ${HEART("var(--coral)",16)}</a>` : `<p>"모임꾸미기-모꾸"와 함께 좋아하는 사람들을 위한 소중한 파티를 준비해요. 친구가 못 먹는 음식이 있어 곤란했던 고민, 모꾸가 부담 없이 챙길게요.</p>${currentAd() ? `<p>게스트의 취향과 알러지, 예산에 맞춰 모두가 함께 즐길 메뉴를 추천해 드려요.</p><a class="btn primary" href="#/new/${DEFAULT_MOOD}">홈파티 준비하기 ${HEART("var(--coral)",16)}</a>` : ""}`}
         <img class="hero-toast-sticker" src="assets/toast-sticker.webp" alt="" aria-hidden="true">
       </div>
       <div class="hero-collage" aria-hidden="true">
@@ -1807,6 +1829,7 @@ function newView(i) {
   </section>
   <form class="card create-form" id="newParty" novalidate>
     <input type="hidden" id="pMood" value="${esc(mood)}">
+    <label for="pHostName">호스트 이름 또는 닉네임 (선택)</label><input id="pHostName" type="text" maxlength="20" placeholder="예: 모꾸"><p class="hint">카카오톡 초대 메시지에 표시할 이름이에요.</p>
     <label for="pName" class="party-name-label">파티 이름</label><input id="pName" type="text" maxlength="${K.NAME_MAX}" placeholder="예: 금요일 동기 저녁"><p class="hint" id="nameHint">0/${K.NAME_MAX}자</p>
     <div class="row">
       <div class="pick-field"><span class="flabel" id="dateLabel">날짜</span><input id="pDate" type="hidden" value="${iso}">
@@ -1959,7 +1982,7 @@ function bindNew() {
   $("#newParty").onsubmit = async (e) => {
     e.preventDefault();
     const ms = [...document.querySelectorAll("input[name=methods]:checked")].map((x) => x.value);
-    const f = { name: $("#pName").value.trim(), date: $("#pDate").value, start: $("#pStart").value || "19:00", place: $("#pPlace").value.trim().slice(0, 50), people: num("#pPeople"), menu_count: num("#pMenus"),
+    const f = { name: $("#pName").value.trim(), host_name: $("#pHostName").value.trim().slice(0,20), date: $("#pDate").value, start: $("#pStart").value || "19:00", place: $("#pPlace").value.trim().slice(0, 50), people: num("#pPeople"), menu_count: num("#pMenus"),
       budget: budgetVal(), budget_pp: budgetLabel(), kinds: kinds(), mood: $("#pMood").value, methods: ms, notes: $("#pNotes").value.trim() };
     const errs = K.validateParty(f.name, f.people, f.budget, f.menu_count, ms);
     if (!date()) errs.push("지난 날짜는 고를 수 없어요.");
@@ -2153,12 +2176,12 @@ function openInterview(p, afterClose = () => {}) {
   el.innerHTML = '<button type="button" class="icon-btn sh-close" data-iv-skip aria-label="닫기">×</button>' +
     '<div class="iv-art" aria-hidden="true">♡</div><p class="script">a little story, a better table</p>' +
     '<h2 id="ivTitle">당신의 모임 이야기가 궁금해요</h2><p class="muted">더 좋은 모꾸를 만들어 갈 수 있도록 솔직한 이야기를 들려주세요.</p>' +
-    '<div class="iv-reward"><span>인터뷰 참여 감사 선물</span><b>10,000원</b><span>15~20분 Google Meet 온라인 인터뷰</span><small>선정 후 실제 인터뷰에 참여하신 분께 드려요.</small></div>' +
+    '<div class="iv-reward"><span>인터뷰 참여 감사 선물</span><b>10,000원</b><span>15~20분 Google Meet 온라인 인터뷰</span><small>인터뷰에 참여하신 분께 소정의 선물을 드려요.</small></div>' +
     '<form id="hostInterviewForm" novalidate><label for="ivEmail">이메일 주소</label><input id="ivEmail" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="example@email.com">' +
-    '<div class="privacy"><p><b>개인정보 수집·이용 안내</b></p><table><tr><th scope="row">수집 항목</th><td>이메일 주소, 신청·동의 기록, 파티 ID, 익명 이용자 ID, 유입 채널</td></tr>' +
+    '<div class="privacy"><details><summary>개인정보 수집·이용 안내</summary><table><tr><th scope="row">수집 항목</th><td>이메일 주소, 신청·동의 기록, 파티 ID, 익명 이용자 ID, 유입 채널</td></tr>' +
     '<tr><th scope="row">목적</th><td>인터뷰 대상 선정·일정 안내·사례 지급 연락 및 서비스 이용 경험 분석</td></tr>' +
     '<tr><th scope="row">보유 기간</th><td>신청일로부터 최대 90일(목적 달성 시 삭제 대상, 신청 취소 시 즉시 삭제)</td></tr></table>' +
-    '<p class="muted">동의를 거부할 수 있으며 인터뷰 신청 외 서비스 이용에는 제한이 없어요.</p></div>' +
+    '<p class="muted">동의를 거부할 수 있으며 인터뷰 신청 외 서비스 이용에는 제한이 없어요.</p></details></div>' +
     '<label class="check"><input id="ivAgree" type="checkbox"><span>개인정보 수집·이용에 동의해요. (필수)</span></label>' +
     '<div id="ivErr" role="alert"></div><button type="submit" class="primary sh">모꾸에 이야기 들려주기 ♡</button></form>' +
     '<button type="button" class="iv-later" data-iv-skip autofocus>다음에 할게요</button>';
@@ -2286,16 +2309,26 @@ function inviteMessage(p) {
   const day = m ? m[1] + "년 " + Number(m[2]) + "월 " + Number(m[3]) + "일" : "추후 안내";
   const time = /^\d{2}:\d{2}$/.test(p.start || "") ? " " + p.start : "";
   const people = Number(p.people);
+  const name = clean(p.host_name,20).replace(/님$/, "").trim();
+  const host = name ? name + "님" : "호스트님";
   return [
-    "💌 당신을 초대해요.",
+    "💌 " + host + "이 당신과 함께할 소중한 시간을 준비하고 있어요.",
     "",
-    "모임명: " + (clean(p.name, 30) || "우리의 모임"),
-    "모임일시: " + day + time,
-    "모임장소: " + (clean(p.place, 50) || "추후 안내"),
-    "모임인원: " + (Number.isInteger(people) && people >= 2 && people <= 5 ? people + "명(호스트 포함)" : "추후 안내"),
+    "🏷️ 모임명: " + (clean(p.name, 30) || "우리의 모임"),
+    "🗓️ 모임일시: " + day + time,
+    "📍 모임장소: " + (clean(p.place, 50) || "추후 안내"),
+    "👥 모임인원: " + (Number.isInteger(people) && people >= 2 && people <= 5 ? people + "명(호스트 포함)" : "추후 안내"),
     "",
-    "취향을 알려주세요. 모두가 즐길 식탁을 준비할게요. ♡",
-    "모임꾸미기, 모꾸"
+    "🍽️ 좋아하는 음식부터 조금은 피하고 싶은 음식까지, 당신의 취향을 알려주세요.",
+    "",
+    "당신이 건넨 작은 취향 하나하나가",
+    host + "에게는 특별한 모임을 준비하는 데",
+    "소중한 힌트가 될 거예요. 🌷",
+    "",
+    "모두의 취향을 담아,",
+    "함께하는 순간이 더욱 특별해질 수 있도록. ♡",
+    "",
+    "🏡 모임꾸미기, 모꾸"
   ].join("\n");
 }
 function openShare(p, copied, hostCodeOnce) {
@@ -2331,9 +2364,9 @@ function openShare(p, copied, hostCodeOnce) {
   };
   el.querySelector("#shKakao").onclick = async () => {
     countShare(p, "kakao");
-    try { const K_ = await loadKakao(); K_.Share.sendDefault({ objectType: "text", text: msg, link: { mobileWebUrl: url, webUrl: url }, buttonTitle: "취향 알려 주기" }); say("카카오톡 보내기 창을 열었어요."); return; } catch {}
+    if (REMOTE && msg.length <= 200) { try { const K_ = await loadKakao(); K_.Share.sendDefault({ objectType: "text", text: msg, link: { mobileWebUrl: url, webUrl: url }, buttonTitle: "취향 알려 주기" }); say("카카오톡 보내기 창을 열었어요."); return; } catch {} }
     if (navigator.share) { try { await navigator.share({ title: p.name, text: msg, url }); say("공유 창에서 카카오톡을 골라 보내 주세요."); return; } catch (e) { if (e && e.name === "AbortError") return; } }
-    const ok = await copyText(msg + "\n\n" + url); say(ok ? "초대 메시지와 링크를 복사했어요. 카카오톡 대화방에 붙여 넣어 보내 주세요." : "위 링크를 복사해 카카오톡 대화방에 붙여 넣어 주세요.");
+    const full = msg + "\n\n" + url; const ok = await copyText(full); if (!ok) window.prompt("초대 메시지와 링크를 복사해 주세요.", full); say(ok ? "초대 메시지와 링크를 복사했어요. 카카오톡 대화방에 붙여 넣어 보내 주세요." : "복사 창에서 메시지와 링크를 직접 복사해 주세요.");
   };
   el.querySelector(copied ? "#shKakao" : "#shCopy").focus();
 }
@@ -2440,7 +2473,7 @@ function openZeroCardPop(p, proceed) {
   const el = document.createElement("dialog");
   el.id = "zeroCardPop"; el.className = "zero-card-pop";
   el.setAttribute("aria-labelledby", "zeroCardTitle");
-  el.innerHTML = `<button type="button" class="icon-btn sh-close" data-wait aria-label="닫기">×</button>
+  el.innerHTML = `<button type="button" class="icon-btn sh-close" data-close aria-label="닫기">×</button>
     <svg aria-hidden="true" width="90" height="80" viewBox="0 0 100 88"><circle cx="50" cy="44" r="34" fill="#F0EDE3" stroke="#B8B9A8" stroke-width="1.5"/><circle cx="50" cy="44" r="24" fill="#FCFAF5" stroke="#A1AD99" stroke-width="1.5"/><path d="M50 53 C27 39 41 28 50 39 C59 28 73 39 50 53Z" fill="#D6A29A"/><g stroke="#506655" stroke-width="2" stroke-linecap="round" fill="none"><path d="M7 21 V38 Q7 45 12 45 Q17 45 17 38 V21 M12 21 V72 M12 21 V39"/><path d="M88 21 Q80 27 82 46 H88 V72 M88 21 V46"/></g></svg>
     <h2 id="zeroCardTitle">우리 모임에 어울리는 테이블을 꾸며볼까요?</h2>
     <p class="muted">아직 도착한 취향 카드가 없어요.</p>
@@ -2450,8 +2483,10 @@ function openZeroCardPop(p, proceed) {
   const valid = () => location.hash === "#/host/" + p.id && ui.tab === "plan";
   const wait = () => { el.close(); if (valid()) { ui.tab = "guests"; render(); } };
   el.addEventListener("close", () => el.remove(), {once:true});
-  el.addEventListener("cancel", e => { e.preventDefault(); wait(); });
+  const stay = () => { if (el.open) el.close(); };
+  el.addEventListener("cancel", e => { e.preventDefault(); stay(); });
   el.querySelectorAll("[data-wait]").forEach(b => b.onclick = wait);
+  el.querySelector("[data-close]").onclick = stay;
   el.querySelector("[data-proceed]").onclick = () => { el.close(); if (valid()) proceed(); };
   document.body.appendChild(el); el.showModal();
 }
