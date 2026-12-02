@@ -2296,6 +2296,7 @@ function countShare(p, kind) {
 let kakaoReady = null;   // 카카오 JavaScript 키가 설정된 서버판에서만 카카오 SDK를 불러온다
 function loadKakao() {
   if (!SERVER.kakao) return Promise.reject(new Error("no key"));
+  if (window.Kakao?.isInitialized() && typeof window.Kakao.Share?.sendDefault === "function") return Promise.resolve(window.Kakao);
   return kakaoReady || (kakaoReady = new Promise((ok, no) => {
     const sc = document.createElement("script"); sc.src = "https://t1.kakaocdn.net/kakao_js_sdk/2.7.2/kakao.min.js"; sc.crossOrigin = "anonymous";
     sc.onload = () => { try { if (!window.Kakao.isInitialized()) window.Kakao.init(SERVER.kakao); ok(window.Kakao); } catch (e) { kakaoReady = null; no(e); } };
@@ -2355,7 +2356,6 @@ function kakaoInviteMessage(p) {
 function openShare(p, copied, hostCodeOnce) {
   document.querySelector(".share-pop")?.remove();
   const url = inviteUrl(p), msg = inviteMessage(p), kakaoMsg = kakaoInviteMessage(p);
-  if (REMOTE && SERVER.kakao) loadKakao().catch(() => {});
   const el = document.createElement("div"); el.className = "share-pop";
   el.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-labelledby="shTitle">
     <button type="button" class="icon-btn sh-close" id="shClose" aria-label="닫기"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 4 L14 14 M14 4 L4 14"></path></svg></button>
@@ -2369,6 +2369,7 @@ function openShare(p, copied, hostCodeOnce) {
       <button type="button" class="sh" id="shCopy"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2.500"></rect><path d="M13 7 V5.500 A2.500 2.500 0 0 0 10.500 3 H5.500 A2.500 2.500 0 0 0 3 5.500 V10.500 A2.500 2.500 0 0 0 5.500 13 H7"></path></svg>링크 복사하기</button>
     </div>
     <p class="sh-status" id="shStatus" role="status" aria-live="polite"></p>
+    <button type="button" class="small" id="shMessageCopy" hidden>초대 메시지와 링크 복사</button>
   </div>`;
   const prev = document.activeElement;
   const advance = () => { if (location.hash !== "#/host/" + p.id) return; ui.tab = "plan"; render(); document.querySelector('[data-tab="plan"]')?.focus({preventScroll:true}); window.scrollTo(0,0); };
@@ -2384,11 +2385,43 @@ function openShare(p, copied, hostCodeOnce) {
     if (ok) { el.querySelector("#shTitle").textContent = "초대 링크가 복사됐어요"; say("복사했어요. 대화방에 붙여 넣어 보내 주세요."); }
     else { el.querySelector("#shUrl").focus(); say("자동으로 복사하지 못했어요. 위 링크를 길게 눌러 복사해 주세요."); }
   };
-  el.querySelector("#shKakao").onclick = async () => {
-    countShare(p, "kakao");
-    if (REMOTE && SERVER.kakao) { try { const K_ = window.Kakao?.isInitialized() ? window.Kakao : await loadKakao(); K_.Share.sendDefault({ objectType: "text", text: kakaoMsg, link: { mobileWebUrl: url, webUrl: url }, buttonTitle: "취향 알려 주기" }); say("카카오톡 보내기 창을 열었어요."); return; } catch (e) { console.warn("Kakao share unavailable", e?.message || e); } }
-    if (navigator.share) { try { await navigator.share({ title: p.name, text: msg, url }); say("공유 창에서 카카오톡을 골라 보내 주세요."); return; } catch (e) { if (e && e.name === "AbortError") return; } }
-    const full = msg + "\n\n" + url; const ok = await copyText(full); if (!ok) window.prompt("초대 메시지와 링크를 복사해 주세요.", full); say(ok ? "초대 메시지와 링크를 복사했어요. 카카오톡 대화방에 붙여 넣어 보내 주세요." : "복사 창에서 메시지와 링크를 직접 복사해 주세요.");
+  const kakaoButton = el.querySelector("#shKakao"), messageCopy = el.querySelector("#shMessageCopy");
+  const copyFull = async () => {
+    const full = msg + "\n\n" + url;
+    const ok = await copyText(full);
+    if (!ok) window.prompt("초대 메시지와 링크를 복사해 주세요.", full);
+    countShare(p, "copy");
+    say(ok ? "초대 메시지와 링크를 복사했어요." : "복사 창에서 메시지와 링크를 직접 복사해 주세요.");
+  };
+  messageCopy.onclick = copyFull;
+  const prepare = () => {
+    kakaoButton.disabled = true;
+    say("카카오톡 공유를 준비하고 있어요.");
+    loadKakao().then(() => { if (el.isConnected) { kakaoButton.disabled = false; say(""); } }).catch(() => {
+      if (!el.isConnected) return;
+      kakaoButton.disabled = false; messageCopy.hidden = false;
+      say("카카오톡 연결을 준비하지 못했어요. 다시 눌러 시도해 주세요.");
+    });
+  };
+  if (REMOTE && SERVER.kakao && !window.Kakao?.isInitialized()) prepare();
+  kakaoButton.onclick = () => {
+    if (!REMOTE || !SERVER.kakao) {
+      messageCopy.hidden = false;
+      say("카카오톡 공유 설정을 확인해 주세요. 아래에서 메시지를 복사할 수 있어요.");
+      return;
+    }
+    if (!window.Kakao?.isInitialized() || typeof window.Kakao.Share?.sendDefault !== "function") { prepare(); return; }
+    try {
+      // Invoke synchronously during the click to preserve browser user activation.
+      window.Kakao.Share.sendDefault({ objectType: "text", text: kakaoMsg, link: { mobileWebUrl: url, webUrl: url }, buttonTitle: "취향 알려 주기" });
+      countShare(p, "kakao");
+      say("카카오톡 공유 요청을 보냈어요. 친구 또는 채팅방을 선택해 주세요.");
+    } catch (e) {
+      messageCopy.hidden = false;
+      const code = String(e?.code || e?.errorCode || "").match(/^[A-Za-z0-9_-]{1,20}$/)?.[0] || "";
+      console.warn("Kakao share unavailable", e?.message || e);
+      say("카카오톡 공유 창을 열지 못했어요." + (code ? " (오류 " + code + ")" : "") + " 다시 시도하거나 메시지를 복사해 주세요.");
+    }
   };
   el.querySelector(copied ? "#shKakao" : "#shCopy").focus();
 }
@@ -2843,7 +2876,7 @@ function downloadOpsCsv(data) {
 }
 render();
 if (REMOTE) {
-  api("/api/config").then((c) => { SERVER.ai = !!c.ai; SERVER.storage = !!c.storage; SERVER.kakao = c.kakao || ""; SERVER.checked = true; setMode(); if (!SERVER.storage && (location.hash || "#/") === "#/") render(); }).catch(() => {});
+  api("/api/config").then((c) => { SERVER.ai = !!c.ai; SERVER.storage = !!c.storage; SERVER.kakao = c.kakao || ""; SERVER.checked = true; if (SERVER.kakao) loadKakao().catch(() => {}); setMode(); if (!SERVER.storage && (location.hash || "#/") === "#/") render(); }).catch(() => {});
   sync();
 }
 </script>
