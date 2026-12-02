@@ -24,7 +24,7 @@ module.exports = async (req, res) => {
       const fresh = await L.getParty(p.id);           // 그사이 호스트가 고쳤으면 다시 시도
       if (fresh.version !== p.version) continue;
       p.version += 1; await L.saveParty(p);
-      if (i < 0) await L.logEvent(req, "card_sent", { ch: p.src, role: "guest", party: p.id });   // 핵심 행동 ③ 새 카드만, 호스트의 채널로 묶는다
+      if (i < 0) await L.logEvent(req, "card_sent", { ch: p.src, role: "guest", party: p.id, ad: p.ad });   // 핵심 행동 ③ 새 카드만, 호스트의 채널로 묶는다
       return L.send(res, 200, { id: cid, token, edited: i >= 0 });
     }
     L.send(res, 409, { error: "잠시 뒤 다시 보내 주세요." });
