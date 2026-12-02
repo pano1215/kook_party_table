@@ -353,3 +353,10 @@ KAIST APP 창업 프로그램 프로젝트. 예전 이름은 '쿸(kook)'이며 2
 - 모델은 `openai/gpt-oss-120b` → `qwen/qwen3.8-27b` → `openai/gpt-oss-20b` 순서로 시도한다. 맨 앞 모델을 바꾸려면 `GROQ_MODEL` 을 넣는다.
 - 키가 없으면 고정 견본 메뉴가 나온다(게스트 취향은 반영되지 않음). 실제 사용자에게 열기 전에 반드시 키를 넣는다.
 - 확인: `/api/config` 에서 `"ai":true`.
+
+
+### EXP02: 32-cell persona validation (2026-12-03)
+- A01 non-alcohol premium, A02 non-alcohol value, A03 light alcohol premium, A04 light alcohol value × age 20/30/40/50 × F/M. Daily KRW 5,000/set, intended end 2026-12-05 23:59 KST.
+- URL: `?src=instagram&utm_source=instagram&utm_medium=paid_social&utm_campaign=mokku_exp02&utm_content=A01-20-F&exp=persona02&utm_term={{placement}}&meta_ad_id={{ad.id}}`. Only allowlisted cells are recorded. Unresolved placeholders omitted.
+- Latest explicit acquisition in session; immutable party attribution; guest links strip campaign fields. Common neutral landing for experiment; organic Instagram unchanged.
+- Ops: unique visitors per cell, unique parties, active interviews and CSV campaign fields. Core conversion: actual guest card followed by non-demo menu recommendation. Labels are ad targets, not verified demographics. Recent 50,000 event limit; no retroactive attribution. Meta spend/approval separate.
