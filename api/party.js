@@ -23,10 +23,10 @@ module.exports = async (req, res) => {
       // 이미 있는 파티 ID로는 만들 수 없다(게스트가 알게 된 파티 ID로 남의 파티를 덮어쓰지 못하게)
       if (await L.cmd("GET", `party:${q.id}`)) return L.send(res, 409, { error: "이미 있는 파티예요. 다시 시도해 주세요." });
       if (await L.cmd("GET", `host:${q.host_hash}`)) return L.send(res, 409, { error: "다시 시도해 주세요." });
-      const p = { id: q.id, invite_code: q.invite_code, host_hash: q.host_hash, ...L.cleanParty(q), src: L.normChannel(q.src), version: 1, guests: [], plan: null, include_blocked: {}, created_at: new Date().toISOString() };
+      const p = { id: q.id, invite_code: q.invite_code, host_hash: q.host_hash, ...L.cleanParty(q), src: L.normChannel(q.src), ad: L.normAd(q.ad), version: 1, guests: [], plan: null, include_blocked: {}, created_at: new Date().toISOString() };
       if (!p.name) return L.send(res, 400, { error: "파티 이름을 적어 주세요." });
       await L.saveParty(p);
-      await L.logEvent(req, "party_created", { ch: p.src, role: "host", party: p.id });   // 핵심 행동 ① 서버가 직접 기록
+      await L.logEvent(req, "party_created", { ch: p.src, role: "host", party: p.id, ad: p.ad });   // 핵심 행동 ① 서버가 직접 기록
       return L.send(res, 201, { party: L.forHost(p) });
     }
     if (req.method === "PUT") {
@@ -44,14 +44,14 @@ module.exports = async (req, res) => {
       // 호스트가 바꿀 수 있는 항목만 받는다. 코드·유입 채널·만든 시각 같은 값은 서버 것을 그대로 쓴다
       const plan = q.plan && typeof q.plan === "object" && !Array.isArray(q.plan) ? q.plan : null;
       const blocked = q.include_blocked && typeof q.include_blocked === "object" && !Array.isArray(q.include_blocked) ? q.include_blocked : {};
-      const next = { id: p.id, invite_code: p.invite_code, host_hash: p.host_hash, created_at: p.created_at, src: p.src, plan_made_at: p.plan_made_at, ...L.cleanParty(q), plan, include_blocked: blocked, guests, version: p.version + 1 };
+      const next = { id: p.id, invite_code: p.invite_code, host_hash: p.host_hash, created_at: p.created_at, src: p.src, ad: p.ad || null, plan_made_at: p.plan_made_at, ...L.cleanParty(q), plan, include_blocked: blocked, guests, version: p.version + 1 };
       // 새 추천인지: 앱이 추천할 때마다 plan.made_at 을 새로 찍는다(알레르기 확인 등으로 다시 저장할 때는 그대로)
       const stamp = (x) => (x && typeof x === "object" ? L.str(x.made_at, 30) || JSON.stringify(x.menus || []) : "");
       const newPlan = !!(next.plan && typeof next.plan === "object") && stamp(next.plan) !== stamp(p.plan);
       if (newPlan && !next.plan_made_at) next.plan_made_at = new Date().toISOString();
       if (!next.plan_made_at) delete next.plan_made_at;
       await L.saveParty(next);
-      if (newPlan) await L.logEvent(req, "plan_made", { ch: p.src, role: "host", party: p.id });   // 핵심 행동 ④ 추천할 때마다
+      if (newPlan) await L.logEvent(req, "plan_made", { ch: p.src, role: "host", party: p.id, ad: p.ad, kind: (p.guests || []).some(g => !g.by_host && g.token_hash) && Array.isArray(next.plan.menus) && next.plan.menus.length && !next.plan.demo ? "personalized" : "other" });   // 핵심 행동 ④ 추천할 때마다
       return L.send(res, 200, { party: L.forHost(next) });
     }
     if (req.method === "DELETE") {
