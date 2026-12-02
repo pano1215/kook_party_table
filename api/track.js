@@ -24,7 +24,8 @@ module.exports = async (req, res) => {
     }
     const KINDS = { order_interest: ["groceries", "mealkit", "delivery"], invite_shared: ["copy", "kakao", "instagram"] };   // 전달 방법·주문 종류
     const kind = (KINDS[b.ev] || []).includes(b.kind) ? b.kind : "";
-    await L.logEvent(req, b.ev, { ch, role, party: p ? p.id : "", kind });
+    const ad = b.ev === "visit" && role === "host" ? L.normAd(b.ad) : p ? p.ad : null;
+    await L.logEvent(req, b.ev, { ch, role, party: p ? p.id : "", kind, ad });
     L.send(res, 200, { ok: true });
   } catch (e) { console.error("[moggu]", req.method, req.url, e && e.message); L.send(res, 500, {}); }
 };
