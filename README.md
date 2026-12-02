@@ -360,3 +360,9 @@ KAIST APP 창업 프로그램 프로젝트. 예전 이름은 '쿸(kook)'이며 2
 - URL: `?src=instagram&utm_source=instagram&utm_medium=paid_social&utm_campaign=mokku_exp02&utm_content=A01-20-F&exp=persona02&utm_term={{placement}}&meta_ad_id={{ad.id}}`. Only allowlisted cells are recorded. Unresolved placeholders omitted.
 - Latest explicit acquisition in session; immutable party attribution; guest links strip campaign fields. Common neutral landing for experiment; organic Instagram unchanged.
 - Ops: unique visitors per cell, unique parties, active interviews and CSV campaign fields. Core conversion: actual guest card followed by non-demo menu recommendation. Labels are ad targets, not verified demographics. Recent 50,000 event limit; no retroactive attribution. Meta spend/approval separate.
+
+
+### 2026-12-03 · UI v4 production
+- Optional host nickname (max 20 characters) stored with the party, used in the invitation; omitted for existing parties defaults to 호스트님. Older clients that omit the field on update preserve the saved name. Guest API and ops projection are unchanged.
+- Full Korean invitation with emoji: native share sheet (choose KakaoTalk) or full message + URL clipboard fallback. Default Kakao text template is only used for messages within 200 JS code units. No inline message preview.
+- Common landing copy simplified; campaign attribution unchanged. Compact share/interview dialogs, collapsible consent notice, rounded shadowed email input. Small viewports/expanded consent retain overflow access. Closing no-card prompt stays on plan tab; explicit wait still goes to guest tab.
