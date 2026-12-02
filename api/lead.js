@@ -22,7 +22,7 @@ module.exports = async (req, res) => {
         consent: { agreed: true, at: t, notice: legacy ? LEGACY_NOTICE : NOTICE, items: legacy ? "휴대폰 번호" : "이메일 주소, 신청·동의 기록, 파티 ID, 익명 이용자 ID, 유입 채널", purpose: legacy ? "모꾸 사용자 인터뷰 일정 안내와 사례 지급 연락" : "인터뷰 대상 선정·일정 안내·사례 지급 연락 및 서비스 이용 경험 분석", keep_days: KEEP_DAYS }, token_hash: L.sha256(token) };
       await L.cmd("SET", `lead:${id}`, JSON.stringify(rec), "EX", String(KEEP_DAYS * 86400));
       await L.cmd("LPUSH", "leadids", id); await L.cmd("LTRIM", "leadids", "0", "4999");
-      await L.logEvent(req, "interview_signup", { ch: rec.src, role: rec.role, party: rec.party });
+      await L.logEvent(req, "interview_signup", { ch: rec.src, role: rec.role, party: rec.party, ad: p ? p.ad : null });
       return L.send(res, 201, { id, token, keep_days: KEEP_DAYS });
     }
     if (req.method === "DELETE") {       // 신청 취소 = 동의 철회: 기록을 바로 지운다
