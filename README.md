@@ -5,7 +5,16 @@
 
 KAIST APP 창업 프로그램 프로젝트. 예전 이름은 '쿸(kook)'이며 2026-11-22에 '모꾸'로 바꿨다.
 
-## 인스타그램 전체 유입 논알콜 랜딩 (2026-11-27, 최신 운영 기준)
+## 최신 운영 기준 — 2026-12-03 (KST)
+
+- 서비스: https://mokku-party.vercel.app/ / 운영자: https://mokku-party.vercel.app/#/ops
+- 2차 광고: A01 논알콜·하이엔드, A02 논알콜·가성비, A03 가벼운 음주·하이엔드, A04 가벼운 음주·가성비 × 20/30/40/50대 × F/M = 32개 세트(각 1개 광고). 세트당 일 5,000원, 총 일 160,000원, 3일 예상 480,000원(지출 상한 아님). 종료 예정 12/05 23:59. 32개 초안 생성 확인, 실제 게시·승인·지출 미확인. 초기 40세트/4일 계획은 역사적 기록.
+- 유효 EXP02 광고는 공통 랜딩, 기타 Instagram 유입은 기존 논알콜 랜딩, 일반 직접 방문은 일반 홈.
+- 운영자: 채널/32개 광고별 퍼널, 클릭→파티 목록→등록자 익명 ID/파티/행동 타임라인, 동의한 호스트의 인터뷰 연락처 및 CSV. 실명·실제 연령/성별 미수집. 닉네임은 초대 문구에 사용하며 기존 ops 상세 API에는 추가 노출하지 않음.
+- 카카오톡: SDK 준비 완료 후 버튼 클릭에서 직접 공유 요청, 기본 텍스트 200자에 맞춰 문구 축약. 실패 시 재시도/메시지 복사 선택. 12/03 공유 오류 재보고 후 코드 보완, 정확한 오류 코드 및 운영 실동작 미확인.
+- 코드 main 반영, 배포 상태, 운영 E2E 검증을 구분한다. 최신 배포 성공 미확인. 관련 [#29](https://github.com/pano1215/kook_party_table/issues/29), [#30](https://github.com/pano1215/kook_party_table/issues/30), [#31](https://github.com/pano1215/kook_party_table/issues/31), [#32](https://github.com/pano1215/kook_party_table/issues/32).
+
+## 인스타그램 전체 유입 논알콜 랜딩 (2026-11-27, 당시 기준; EXP02 예외는 상단 참조)
 
 - **변경 배경:** v2.6에서는 특정 광고의 UTM 다섯 항목이 모두 일치해야 전용 랜딩이 표시되었다. 인스타그램에서 접속해도 일반 화면이 표시되는 사례가 있어, 광고 소재에 한정하지 않고 식별 가능한 Instagram 유입 전체로 확대했다.
 - **표시 화면:** 프로필·릴스·피드·스토리·유료 광고 및 인스타그램 인앱 브라우저에서 유입되면 기존 v2.6의 ‘술 없이 즐거운 저녁’ 화면과 ‘논알콜 홈파티 준비하기’ CTA를 표시한다. 일반 직접 방문, 카카오·지인·네이버 등 명시적인 비Instagram 채널, Facebook·Messenger·Audience Network·Threads 유입은 일반 화면을 유지한다. 게스트 초대 및 운영자 페이지는 기존 라우팅을 유지한다.
@@ -116,7 +125,9 @@ KAIST APP 창업 프로그램 프로젝트. 예전 이름은 '쿸(kook)'이며 2
 - 인스타그램 채널 합산 830명/파티 9건(1.08%), 카카오 오픈채팅 65명/9건(13.85%). 인스타그램 피드 229명/생성 0건. 채널별 방문자 합산 960명과 전체 947명의 차이는 중복 제거 방식 검증 필요. 테스트 방문/파티, 집계 기간 차이도 고려.
 - 1차 결과는 방문 관심과 실제 이용 의향이 다를 수 있다는 초기 신호이며 광고 소재별 파티 귀속이나 랜딩 변경의 인과 효과는 미검증.
 
-### 2차 고객 페르소나 검증 (2026-11-30~12-02 기록, 계획 및 Meta 초안)
+### 2차 고객 페르소나 검증 (2026-11-30~12-02 초기 기획, 12/03 최종 구성으로 대체)
+
+> 아래 40세트 계획은 초기안이며 최신 설정은 상단 및 12/03 기록을 따른다.
 
 **목표:** 사용자 수집 → 실제 Key Action 수행 고객의 공통점 분석 → 1차 타겟 페르소나 도출 → UX 개선 → 재검증. 지역별 세분화와 광고비 기반 고객 순위는 제외한다.
 
@@ -133,14 +144,14 @@ KAIST APP 창업 프로그램 프로젝트. 예전 이름은 '쿸(kook)'이며 2
 - 추적 URL 설계안: Website URL https://mokku-party.vercel.app/ ; Tracking `utm_source=instagram&utm_medium=paid_social&utm_campaign=mokku_exp02&utm_content=A01-20&exp=persona02&utm_term={{placement}}&meta_ad_id={{ad.id}}`. 실험용 코드가 구현·검증되기 전까지 실제 광고 게시 보류.
 - 광고별 비교보다 먼저 모꾸의 광고 ID 및 CTA 추적을 구현한다. 실제 연령·성별·관심사는 Meta 개별 방문자 정보로 전달되지 않으므로 자발적 응답과 광고 설정값/집계값을 분리하고 미확인 값은 미확인으로 표시한다. 광고 반응은 실제 음주/소비 성향의 간접 증거로서 인터뷰로 교차검증한다.
 
-**운영자 페이지 및 Key Action 개선 (미구현)**
+**운영자 페이지 및 Key Action 개선 (당시 요구사항, 12/03 일부 구현)**
 - 광고 ID/실험 셀, 익명 visitor ID, party ID 연결. 파티 유형·인원·1인당 예산·준비 방법과 유입 및 행동 이력 조회. 기존 예산 입력 재활용, 지역 수집 제외.
 - 파티 생성 CTA 클릭·단계별 진입/이탈·생성 완료 기록, 카드 수신 이후 실제 취향을 반영한 추천 성공 여부 측정(견본/실패 구분).
 - 실험 식별자 분기를 기존 Instagram 전체 논알콜 랜딩보다 우선 적용하고 비교군에는 동일 중립 화면 제공. 일반/기존 인스타/게스트/ops 및 기존 채널 집계 유지.
 - 페르소나별 퍼널(건수·분모·전환율), 파티 상세 및 행동 타임라인, CSV 내보내기. OPS_KEY 서버 인증, 개인정보 최소화, 테스트 데이터 구분, 과거 기록 임의 소급 금지.
 - 고객 선별 우선순위: ① 게스트 취향 반영 메뉴 추천률 ② 파티 생성률 ③ 취향 카드 수신율 ④ 메뉴 추천 이용률 ⑤ 초대 링크 전달률 ⑥ CTA 클릭률 ⑦ 인터뷰 신청률 ⑧ 랜딩 조회 ⑨ 광고 클릭률. 광고비/CPC/CAC/CPA는 순위 제외, 예산 관리용만 사용. Primary Key Action은 게스트 취향 수집 후 그 취향이 실제 반영된 메뉴 추천.
 
-**사용자 인터뷰 (설계 단계)**
+**사용자 인터뷰 (초기 설계 및 12/02 구현 기록)**
 - 파티 생성 CTA 클릭자만 모집(완료자 및 중도 이탈자). 기존 휴대폰 신청 기능의 이메일 전환 검토. 입력 중 강제 노출 없이 중단 후 홈 복귀/재방문 또는 생성·추천 완료 시 선택 안내.
 - 이메일과 동의 기록, 익명 행동 이력 연결, 관리자만 연락처 접근. 보유 최대 90일 제안 및 목적 달성 후 파기, 동의 거부 시 서비스 이용 가능. 녹화 별도 동의.
 - 실제 인터뷰 참여자에게 1만원, 15~20분 Google Meet 인터뷰/화면 공유 사용성 테스트, 5~10명 탐색 모집 제안. 최근 실제 모임 경험·음주 선호·소비 성향·서비스 핵심 가치 및 이탈 원인을 중립적으로 조사.
@@ -306,6 +317,9 @@ KAIST APP 창업 프로그램 프로젝트. 예전 이름은 '쿸(kook)'이며 2
 - 실사용자 검증을 위해 **이슈 기반 피드백 수집 → 수정 → 재배포 → 재검증** 흐름 정리. 실제 수정/배포/성과는 후속 증빙 필요.
 - 관련 이슈: [#24 사용자 검증](https://github.com/pano1215/kook_party_table/issues/24), [#25 최종 제출](https://github.com/pano1215/kook_party_table/issues/25).
 
+### 2026-11-26 — 초대 흐름 개선(v1.9)
+- 초대 팝업 종료 후 테이블 꾸미기 이동, 카드 0장 안내, 게스트 명칭 정리 및 인스타 공유 버튼 제거. 커밋 ac89d0a.
+
 ### 2026-11-27 — 인스타그램 전체 유입 랜딩 확대 및 운영 배포 확인
 - 특정 광고 UTM 일치 조건을 Instagram 전체 유입 판별로 확대. 기존 v2.6 논알콜 디자인과 일반 홈을 유지하고, 기존 채널 추적에 인앱 브라우저·referrer 기반 판별을 추가.
 - 모의 테스트 14건 통과, main 반영 및 Vercel success 확인. 사용자가 운영 배포 확인을 전달함. 실제 모든 유입 위치 및 운영 통계 검증은 후속 확인.
@@ -316,6 +330,23 @@ KAIST APP 창업 프로그램 프로젝트. 예전 이름은 '쿸(kook)'이며 2
 - 3개 핵심 고객 가설과 10개 광고 콘셉트, 40개 세트/4일/20만원의 탐색 실험 계획. 지역 세분화 제외, 비용 기반 고객 선별 제외.
 - Meta 수동 Traffic 캠페인 초안 생성 및 Ad set 화면까지 진입. 아직 광고 게시 전이며 다음 세부 설정부터 재개.
 - 광고별 행동 추적·실험용 중립 랜딩·페르소나/파티 상세 운영자 페이지·CTA 클릭 고객 이메일 인터뷰 요구사항 정리. 신규 이슈 #29~31 등록. 서비스 코드 구현 및 실제 운영 검증은 후속 작업.
+
+### 2026-12-02 — 모임 정보 및 인터뷰 모집
+- 장소 선택 입력(50자)과 서버 저장, 초대 메시지에 모임명/일시/장소/인원 반영. 커밋 7f9400d, 40680b6.
+- 생성 완료 호스트에게 첫 공유 팝업 종료 후 이메일 인터뷰 선택 모집. 게스트 제외, 중복 노출 제한, 동의 및 신청 취소, 90일 보관, 전화번호 기반 기존 기록 호환, 운영자 CSV. 15~20분 Google Meet 및 실제 참여 감사 선물 10,000원. 커밋 de9c9a5, 74340df, dfccf4d. 중도 이탈자 모집·실제 인터뷰/지급·목적 달성 후 관리자 삭제는 후속 과제(#31).
+
+### 2026-12-03 — 2차 광고 및 성과 분석
+- 4개 콘셉트 × 4개 연령대 × 남녀 = 32개 광고 세트 초안 완료. Traffic/Website/랜딩 페이지 조회/Highest volume, 개별 일 5천원, 종료 예정 12/05 23:59 KST. 광고비 480,005원 충전 화면 및 자동결제 등록 확인, 자동결제 해제 미확인. 1차 광고 두 개 Completed 확인, 최종 누적 성과 미확인(#23, #29).
+- 이름 예: MOKKU_A01_20_F_NON_ALCOHOL_PREMIUM. Website URL: https://mokku-party.vercel.app/?src=instagram ; Tracking: `utm_source=instagram&utm_medium=paid_social&utm_campaign=mokku_exp02&utm_content=A01-20-F&exp=persona02&utm_term={{placement}}&meta_ad_id={{ad.id}}`.
+- 광고 코드 allowlist, 유입 세션/파티 생성 시 귀속 고정, 게스트 초대 태그 제거, 공통 랜딩 분기 및 32개 셀별 퍼널/CSV 구현. 방문자 셀 내 익명 ID, 행동 파티 ID 중복 제거. 핵심 전환은 게스트 카드 존재 후 비시연 추천 이벤트 대리지표; 실제 메뉴별 취향 반영 검증 별도. 생성 CTA/단계별 이탈 추적 및 테스트 트래픽 분리 미구현. 커밋 ab0008f (#30).
+- 채널/광고 코드 클릭→파티 목록→등록자 익명 ID/모임 정보/행동 이력; 동의한 호스트 인터뷰 연락처만 표시. 삭제/만료 파티는 남은 이벤트만. OPS_KEY 인증, 민감한 게스트 정보/토큰 제외. 커밋 ca9dc4d.
+- 광고 코드 32개 검증, 중복 집계/모의 인증 API/JS 문법 검사. 실제 운영 DB E2E 및 Meta 집행·성과 결합은 미검증.
+
+### 2026-12-03 — UI v4 및 카카오톡 공유 오류 대응
+- 로컬 HTML v2~v4 수정 검토 후 운영 코드 반영: 공통 랜딩 안내 제거, 링크 팝업 간소화/미리보기 제거, 이메일 필드 14px 라운드·그림자·포커스, 개인정보 고지 접기/펼치기, 인터뷰 안내 문구 변경. 작은 화면/펼친 고지는 접근성을 위해 스크롤 허용.
+- 카드 0장 테이블 꾸미기 안내의 X/Escape는 현재 탭 유지, 명시적 기다리기만 게스트 탭으로 이동. 호스트 닉네임 선택 입력(20자), DB 저장, 기존 파티 기본 호스트님. 커밋 33c0020, 2d39475, 7679a24, 1c919c7.
+- 감성형 초대 메시지(이모티콘/모임 정보). 긴 메시지로 직접 공유 경로 우회 발생 → 200자 이내 자동 조정 및 Kakao.Share.sendDefault 복구(cf435f9). 이후 사용자 공유 오류 재보고 → SDK 로딩 중 버튼 비활성화, 클릭에서 동기 공유 호출, 명시적인 재시도/메시지 복사 버튼 및 오류 안내(828825a).
+- JS 문법과 메시지 길이 테스트 통과. 운영 환경의 오류 코드·배포 성공·실제 카카오톡 전송 미확인. #32를 열어 두고 실제 오류 화면 및 도메인 설정, PC/모바일 테스트를 추적한다.
 
 ### 다음에 확인할 것
 - 배포 주소의 `/api/health`에서 `"kind":"upstash","ok":true` 확인, 최신 배포를 Production으로 지정.
@@ -335,7 +366,7 @@ KAIST APP 창업 프로그램 프로젝트. 예전 이름은 '쿸(kook)'이며 2
 - 보기: `/#/ops` 에서 OPS_KEY 입력 → 채널별 퍼널표, CSV 내려받기. 저장 위치는 Redis `events` 목록(최근 5만 건).
 
 ## 인터뷰 신청(개인정보)
-- 수집 항목: 휴대폰 번호. 목적: 사용자 인터뷰 일정 안내와 사례 지급 연락. 보유 기간: 신청일로부터 90일(Redis 만료로 자동 삭제).
+- 현재 수집 항목: 선택 이메일 및 동의/신청 기록, 익명 ID·파티·채널. 기존 전화번호 신청은 이전 기록과 호환. 목적: 사용자 인터뷰 일정 안내와 사례 지급 연락. 보유 기간: 신청일로부터 90일(Redis 만료로 자동 삭제).
 - 서버에 `lead:{id}`로 저장하며 동의 시각·안내 문구 버전(`NOTICE`)을 함께 남긴다. 신청자는 같은 기기에서 "신청 취소"로 바로 지울 수 있다(`DELETE /api/lead`).
 - 안내 문구를 바꾸면 `api/lead.js`의 `NOTICE`와 앱의 `LEAD_NOTICE`를 같은 날짜로 함께 바꾼다.
 
@@ -364,5 +395,5 @@ KAIST APP 창업 프로그램 프로젝트. 예전 이름은 '쿸(kook)'이며 2
 
 ### 2026-12-03 · UI v4 production
 - Optional host nickname (max 20 characters) stored with the party, used in the invitation; omitted for existing parties defaults to 호스트님. Older clients that omit the field on update preserve the saved name. Guest API and ops projection are unchanged.
-- Full Korean invitation with emoji: native share sheet (choose KakaoTalk) or full message + URL clipboard fallback. Default Kakao text template is only used for messages within 200 JS code units. No inline message preview.
+- Korean invitation with emoji: direct Kakao SDK text template with length-safe message (200 JS code units maximum); synchronous click after SDK initialization. Retry and explicit full message + URL copy fallback. No inline message preview. Actual sharing remains under verification (#32).
 - Common landing copy simplified; campaign attribution unchanged. Compact share/interview dialogs, collapsible consent notice, rounded shadowed email input. Small viewports/expanded consent retain overflow access. Closing no-card prompt stays on plan tab; explicit wait still goes to guest tab.
