@@ -1485,6 +1485,28 @@ function instagramEntry(q = new URLSearchParams(location.search), referrer = doc
   return /(?:^|[\s;(])Instagram(?:[\s/;)]|$)/i.test(ua || "") ? "instagram" : "";
 }
 const SRC_KEY = "kook.src";
+function normAd(raw) {
+  if (!raw || raw.exp !== "persona02" || raw.utm_campaign !== "mokku_exp02" || raw.utm_source !== "instagram" || raw.utm_medium !== "paid_social" || !/^A0[1-4]-(20|30|40|50)-[FM]$/.test(String(raw.utm_content || ""))) return null;
+  return { exp:"persona02", utm_campaign:"mokku_exp02", utm_source:"instagram", utm_medium:"paid_social", utm_content:String(raw.utm_content), utm_term:/^[a-zA-Z0-9_-]{1,60}$/.test(String(raw.utm_term || "")) ? String(raw.utm_term) : "", meta_ad_id:/^\d{1,30}$/.test(String(raw.meta_ad_id || "")) ? String(raw.meta_ad_id) : "" };
+}
+
+const AD_KEY = "kook.ad.persona02";
+function captureAd(q, store) {
+  const hasSource = ["src","utm_source","utm_medium","utm_campaign","utm_content","exp","landing","meta_ad_id"].some(k => q.has(k));
+  const ad = normAd(Object.fromEntries(q.entries()));
+  if (hasSource) { try { if (ad) store.setItem(AD_KEY, JSON.stringify(ad)); else store.removeItem(AD_KEY); } catch {} }
+  return ad;
+}
+if (!/^#\/(?:p(?:\/|$)|ops(?:\/|$))/.test(location.hash)) captureAd(new URLSearchParams(location.search), sessionStorage);
+function currentAd() {
+  try { return normAd(JSON.parse(safeGet(AD_KEY, sessionStorage) || "null")); } catch { return null; }
+}
+function cleanInviteUrl(href, code) {
+  const url = new URL(href);
+  for (const k of [...url.searchParams.keys()]) if (k.startsWith("utm_") || ["src","landing","placement","fbclid","exp","meta_ad_id"].includes(k)) url.searchParams.delete(k);
+  url.hash = "/p/" + code;
+  return url.href;
+}
 (function captureSource() {
   try {
     const q = new URLSearchParams(location.search);
@@ -1517,19 +1539,19 @@ const EVENTS_KEY = "kook.events.v1", LEADS_KEY = "kook.leads.v1";
 const SERVER_EVENTS = new Set(["party_created", "card_sent", "plan_made", "interview_signup"]);
 function track(ev, extra = {}) {
   const role = extra.role || "host", party = extra.party || "";
-  if (REMOTE) { if (!SERVER_EVENTS.has(ev)) api("/api/track", { method: "POST", body: { ev, role, party, code: extra.code || "", kind: extra.kind || "", ch: currentSource() } }).catch(() => {}); return; }
+  if (REMOTE) { if (!SERVER_EVENTS.has(ev)) { const req = api("/api/track", { method: "POST", body: { ev, role, party, code: extra.code || "", kind: extra.kind || "", ch: currentSource(), ad: role === "host" ? currentAd() : null } }); return ev === "visit" ? req : req.catch(() => {}); } return Promise.resolve(); }
   // 시연판(서버 없음): 이 브라우저에 같은 모양으로 쌓는다. 파티에 딸린 행동은 호스트가 들어온 채널로 묶는다
   const lp = party ? loadAll().parties[party] : extra.code ? byInvite(extra.code) : null;
   const ch = lp && !(ev === "visit" && role === "host") ? lp.src : currentSource();
-  try { const a = JSON.parse(safeGet(EVENTS_KEY) || "[]"); a.push({ t: new Date().toISOString(), ev, ch: normChannel(ch), role, vid: visitorId(), party: party || (lp ? lp.id : ""), ...(extra.kind ? { kind: extra.kind } : {}) }); safeSet(EVENTS_KEY, JSON.stringify(a.slice(-5000))); } catch {}
+  try { const a = JSON.parse(safeGet(EVENTS_KEY) || "[]"); a.push({ t: new Date().toISOString(), ev, ch: normChannel(ch), role, vid: visitorId(), party: party || (lp ? lp.id : ""), ...(extra.kind ? { kind: extra.kind } : {}), ad: lp && !(ev === "visit" && role === "host") ? lp.ad : role === "host" ? currentAd() : null }); safeSet(EVENTS_KEY, JSON.stringify(a.slice(-5000))); } catch {}
 }
 // 방문: 세션마다 한 번. 초대 링크로 온 사람은 게스트 방문(초대 코드별 한 번)
 function trackVisit() {
   const h = location.hash || "#/", m = h.match(/^#\/p\/([A-Za-z0-9]{6})$/);
-  const key = m ? `kook.visit.g.${m[1].toUpperCase()}` : "kook.visit.h";
+  const key = m ? `kook.visit.g.${m[1].toUpperCase()}` : "kook.visit.h." + (currentAd()?.utm_content || currentSource());
   if (/^#\/ops/.test(h) || safeGet(key, sessionStorage)) return;
   safeSet(key, "1", sessionStorage);
-  track("visit", m ? { role: "guest", code: m[1].toUpperCase() } : { role: "host" });
+  Promise.resolve(track("visit", m ? { role: "guest", code: m[1].toUpperCase() } : { role: "host" })).catch(() => { try { sessionStorage.removeItem(key); } catch {} });
 }
 // 메뉴 이름으로 고르는 핀 그림. 실제 사진 대신 쓰는 시연용 표지
 const FOOD_ART = [[/새우|감바스|대하/, "🍤"], [/파스타|스파게티|알리오/, "🍝"], [/피자/, "🍕"], [/치킨|닭/, "🍗"], [/샐러드|루꼴라|채소/, "🥗"], [/케이크|티라미수|디저트|타르트/, "🍰"],
@@ -1712,7 +1734,7 @@ const moodIcon = (m) => `<svg width="26" height="26" viewBox="0 0 24 24" fill="n
 const MOOD_EN = { "집들이": "housewarming", "생일/기념일": "birthday party", "Bar": "home bar", "편안한 저녁": "cozy dinner", "브런치": "brunch club", "명절/연말": "holiday party" };
 // ------------------------------------------------------------ 첫 화면
 function isInstagramAlcoholFreeLanding() {
-  try { return !!instagramEntry(); } catch { return false; }
+  try { return !currentAd() && !!instagramEntry(); } catch { return false; }
 }
 function homeView() {
   const dinner = isInstagramAlcoholFreeLanding();
@@ -1722,7 +1744,7 @@ function homeView() {
       <div class="hero-copy">
         <div class="hero-ornament" aria-hidden="true"><span class="line-mark"></span><span class="flower-mark">✳</span></div>
         <h1>${dinner ? "술 없이\n즐거운 저녁" : "집에서\n좀 더 특별하게"}</h1>
-        ${dinner ? `<div class="dinner-story"><p class="dinner-quote">“뭐 먹고 싶어?”라는 물음에 돌아오는 “난 다 좋아!”</p><p>메뉴를 고민하는 호스트도, 못 먹는 음식이나 알러지를 이야기하기 조심스러운 게스트도 마음이 편할 수 있도록.</p><p>모임꾸미기, 모꾸가 모두의 취향을 모아 함께 즐길 수 있는 메뉴를 추천해 드려요.</p><p>좋아하는 사람들과 맛있는 음식, 따뜻한 이야기로 채우는 시간.</p><p class="dinner-ending">모꾸와 함께 술 없이도 특별한 저녁을 만들어 봐요.</p></div><a class="btn primary dinner-cta" href="#/new/${DEFAULT_MOOD}">논알콜 홈파티 준비하기 ${HEART("var(--coral)",16)}</a>` : `<p>"모임꾸미기-모꾸"와 함께 좋아하는 사람들을 위한 소중한 파티를 준비해요. 친구가 못 먹는 음식이 있어 곤란했던 고민, 모꾸가 부담 없이 챙길게요.</p>`}
+        ${dinner ? `<div class="dinner-story"><p class="dinner-quote">“뭐 먹고 싶어?”라는 물음에 돌아오는 “난 다 좋아!”</p><p>메뉴를 고민하는 호스트도, 못 먹는 음식이나 알러지를 이야기하기 조심스러운 게스트도 마음이 편할 수 있도록.</p><p>모임꾸미기, 모꾸가 모두의 취향을 모아 함께 즐길 수 있는 메뉴를 추천해 드려요.</p><p>좋아하는 사람들과 맛있는 음식, 따뜻한 이야기로 채우는 시간.</p><p class="dinner-ending">모꾸와 함께 술 없이도 특별한 저녁을 만들어 봐요.</p></div><a class="btn primary dinner-cta" href="#/new/${DEFAULT_MOOD}">논알콜 홈파티 준비하기 ${HEART("var(--coral)",16)}</a>` : `<p>"모임꾸미기-모꾸"와 함께 좋아하는 사람들을 위한 소중한 파티를 준비해요. 친구가 못 먹는 음식이 있어 곤란했던 고민, 모꾸가 부담 없이 챙길게요.</p>${currentAd() ? `<p>게스트의 취향과 알러지, 예산에 맞춰 모두가 함께 즐길 메뉴를 추천해 드려요.</p><a class="btn primary" href="#/new/${DEFAULT_MOOD}">홈파티 준비하기 ${HEART("var(--coral)",16)}</a><p class="muted" style="font-size:11px">서비스 개선을 위해 광고 유입 코드와 익명 이용 기록을 집계합니다.</p>` : ""}`}
         <img class="hero-toast-sticker" src="assets/toast-sticker.webp" alt="" aria-hidden="true">
       </div>
       <div class="hero-collage" aria-hidden="true">
@@ -1958,7 +1980,7 @@ function bindNew() {
       await transact((d) => {
         const used = new Set(Object.values(d.parties).map((p) => p.invite_code));
         invite = randCode(6); while (used.has(invite)) invite = randCode(6);
-        d.parties[id] = { version: 1, id, invite_code: invite, host_hash: sha256(host), created_at: new Date().toISOString(), guests: [], plan: null, include_blocked: {}, src: currentSource(), ...f };
+        d.parties[id] = { version: 1, id, invite_code: invite, host_hash: sha256(host), created_at: new Date().toISOString(), guests: [], plan: null, include_blocked: {}, src: currentSource(), ad: currentAd(), ...f };
       });
     } catch (er) {   // 서버가 거절했거나 연결이 끊겼을 때: 이유를 보여 주고 다시 누를 수 있게 한다
       try { localStorage.removeItem(tokKey(id)); } catch {}
@@ -1970,7 +1992,7 @@ function bindNew() {
     }
     safeSet(hostKey(id), "1", sessionStorage); rememberParty(id); track("party_created", { party: id, role: "host" });
     flash("ok", "파티를 만들었어요. 이 브라우저의 '이전 파티'에서 언제든 다시 열 수 있어요.");
-    const copied = await copyText(`${location.href.split("#")[0]}#/p/${invite}`);   // 버튼을 누른 직후라 대부분 바로 복사된다
+    const copied = await copyText(cleanInviteUrl(location.href, invite));   // 버튼을 누른 직후라 대부분 바로 복사된다
     ui.shareAfter = { id, copied, host };
     ui.tab = "guests"; go(`#/host/${id}`); window.scrollTo({ top: 0 });
   };
@@ -2213,7 +2235,7 @@ function hostView(id) {
     ${interviewCard("host", p.id)}
   </main>`;
 }
-function inviteUrl(p) { const url = new URL(location.href); if (url.searchParams.get("landing") === "alcohol_free" || isInstagramAlcoholFreeLanding()) { for (const k of [...url.searchParams.keys()]) if (k === "landing" || k.startsWith("utm_") || k === "src" || k === "placement" || k === "fbclid") url.searchParams.delete(k); } url.hash = "/p/" + p.invite_code; return url.href; }
+function inviteUrl(p) { return cleanInviteUrl(location.href, p.invite_code); }
 function guestsTab(p, agg) {
   const want = p.people - 1;
   const allergy = Object.entries(agg.allergies), dis = Object.entries(agg.dislikes), likes = Object.entries(agg.likes);
@@ -2612,6 +2634,32 @@ function funnelRows(ev) {
 }
 const fmtTime = (iso) => { const d = new Date(iso); return isNaN(d) ? String(iso || "") : d.toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }); };
 const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : "–");
+function personaRows(events, leads = []) {
+  const rows = {};
+  for (const c of ["A01","A02","A03","A04"]) for (const age of [20,30,40,50]) for (const g of ["F","M"]) {
+    const code = c+"-"+age+"-"+g;
+    rows[code] = {code, visitors:new Set(), created:new Set(), shared:new Set(), carded:new Set(), planned:new Set(), qualified:new Set(), interviews:new Set()};
+  }
+  const partyCodes = new Map();
+  for (const e of events) { const a=normAd(e.ad); if(a && e.ev==="party_created" && e.party) partyCodes.set(e.party,a.utm_content); }
+  for (const e of events) {
+    const a=normAd(e.ad), code=(e.party && partyCodes.get(e.party)) || a?.utm_content, r=rows[code];
+    if(!r) continue;
+    if(e.ev==="visit" && e.role==="host" && e.vid) r.visitors.add(e.vid);
+    if(!e.party) continue;
+    if(e.ev==="party_created") r.created.add(e.party);
+    if(e.ev==="invite_shared") r.shared.add(e.party);
+    if(e.ev==="card_sent") r.carded.add(e.party);
+    if(e.ev==="plan_made") {r.planned.add(e.party); if(e.kind==="personalized") r.qualified.add(e.party);}
+  }
+  for(const l of leads) {const code=partyCodes.get(l.party); if(rows[code]) rows[code].interviews.add(l.party);}
+  return Object.values(rows).map(r=>({code:r.code,visitors:r.visitors.size,created:r.created.size,shared:r.shared.size,carded:r.carded.size,planned:r.planned.size,qualified:[...r.qualified].filter(p=>r.carded.has(p)).length,interviews:r.interviews.size}));
+}
+const PERSONA_LABELS={A01:"논알콜 · 하이엔드",A02:"논알콜 · 가성비",A03:"가벼운 음주 · 하이엔드",A04:"가벼운 음주 · 가성비"};
+function personaReport(ev,leads) {
+ const rows=personaRows(ev,leads);
+ return `<h2>2차 광고 · 페르소나별 성과</h2><p class="muted">32개 타깃별 누적 기록. 타깃 코드는 실제 이용자의 성향을 증명하지 않습니다. 방문자는 셀 내 익명 ID 중복 제거, 전환은 파티 ID 중복 제거. 핵심 전환: 실제 게스트 카드 제출 후 비시연 메뉴 추천. 파티/방문 비율은 한 사람이 여러 파티를 만들면 100%를 넘을 수 있습니다.</p><div class="ops-table"><table><thead><tr><th>광고 코드</th><th>콘셉트</th><th>타깃</th><th>방문자</th><th>파티 생성</th><th>초대 공유</th><th>카드 수신</th><th>추천</th><th>핵심 전환</th><th>파티/방문</th><th>핵심/생성</th><th>인터뷰(유효)</th></tr></thead><tbody>${rows.map(r=>{const [c,a,g]=r.code.split("-");return `<tr><th>${esc(r.code)}</th><td>${esc(PERSONA_LABELS[c])}</td><td>${a}대 ${g==="F"?"여성":"남성"}</td><td>${r.visitors}</td><td>${r.created}</td><td>${r.shared}</td><td>${r.carded}</td><td>${r.planned}</td><td><b>${r.qualified}</b></td><td>${pct(r.created,r.visitors)}</td><td>${pct(r.qualified,r.created)}</td><td>${r.interviews}</td></tr>`;}).join("")}</tbody></table></div><p class="muted">광고비·노출·클릭은 Meta에서 확인합니다. 서버 최근 50,000개 이벤트 범위입니다.</p>`;
+}
 function opsSummary(data) {
   const ev = data.events || [], leads = data.leads || [];
   const { rows, total } = funnelRows(ev);
@@ -2632,6 +2680,7 @@ function opsSummary(data) {
     <p class="muted">파티에 딸린 행동(링크 전달·게스트 방문·카드·추천)은 호스트가 처음 들어온 채널로 묶어 세요. 비율의 분모는 왼쪽 단계 값이에요. 기록 ${ev.length.toLocaleString()}건 · 배달앱 이동 ${others.delivery_click}회 · 인터뷰 신청 ${leads.length}건</p>
     <p class="muted">초대 링크 전달 방법: 카카오톡 ${via.kakao}회 · 인스타그램 ${via.instagram}회 · 링크 복사 ${via.copy}회</p>
     <p class="muted">바로 주문(준비 중) 버튼 클릭: 재료 ${soon.groceries}회 · 밀키트 ${soon.mealkit}회 · 배달 ${soon.delivery}회</p>
+    ${personaReport(ev, leads)}
     <h2>인터뷰 신청 <span class="muted" style="font-size:15px;font-weight:400">${leads.length}건 · 신청일로부터 ${LEAD_KEEP_DAYS}일 뒤 자동 삭제</span></h2>
     ${leads.length ? `<div class="ops-table"><table><thead><tr><th scope="col">신청 시각</th><th scope="col">역할</th><th scope="col">채널</th><th scope="col">이메일 / 기존 연락처</th><th scope="col">동의 시각</th><th scope="col">안내 버전</th></tr></thead>
       <tbody>${leads.map((l) => { const ch = normChannel(l.src); return `<tr><th scope="row">${esc(fmtTime(l.t))}</th><td>${l.role === "guest" ? "게스트" : "호스트"}</td><td>${esc(CH_LABEL[ch] || ch)}</td><td>${esc(l.email || l.phone || "")}</td><td>${l.consent ? esc(fmtTime(l.consent.at)) : "기록 없음"}</td><td>${l.consent ? esc(l.consent.notice) : "–"}</td></tr>`; }).join("")}</tbody></table></div>` : '<p class="muted">아직 신청이 없어요.</p>'}
@@ -2664,9 +2713,11 @@ function bindOps() {
 function downloadOpsCsv(data) {
   const ev = (data && data.events) || [], leads = (data && data.leads) || [];
   const q = (v) => { let x = String(v ?? ""); if (/^[=+\-@\t\r]/.test(x)) x = "'" + x; return `"${x.replace(/"/g, '""')}"`; };
-  const csv = ["kind,time,event_or_role,channel,channel_label,role,visitor,party,phone,consent_at,notice_version,email"]
-    .concat(ev.map((e) => { const ch = e.ch || normChannel(e.src); return ["event", e.t, e.kind ? `${e.ev}:${e.kind}` : e.ev, ch, CH_LABEL[ch] || ch, e.role || "", e.vid || "", e.party || "", "", "", "", ""].map(q).join(","); }),
-      leads.map((l) => { const ch = normChannel(l.src); return ["lead", l.t, l.role, ch, CH_LABEL[ch] || ch, l.role, l.vid || "", l.party, l.phone || "", l.consent ? l.consent.at : "", l.consent ? l.consent.notice : "", l.email || ""].map(q).join(","); }))
+  const adCols = (a) => { a = normAd(a) || {}; return ["exp","utm_source","utm_medium","utm_campaign","utm_content","utm_term","meta_ad_id"].map(k=>a[k]||""); };
+  const partyAds = new Map(ev.filter(e=>e.ev==="party_created" && normAd(e.ad)).map(e=>[e.party,e.ad]));
+  const csv = ["kind,time,event_or_role,channel,channel_label,role,visitor,party,phone,consent_at,notice_version,email,exp,utm_source,utm_medium,utm_campaign,utm_content,utm_term,meta_ad_id"]
+    .concat(ev.map((e) => { const ch = e.ch || normChannel(e.src); return ["event", e.t, e.kind ? `${e.ev}:${e.kind}` : e.ev, ch, CH_LABEL[ch] || ch, e.role || "", e.vid || "", e.party || "", "", "", "", "", ...adCols(e.ad || partyAds.get(e.party))].map(q).join(","); }),
+      leads.map((l) => { const ch = normChannel(l.src); return ["lead", l.t, l.role, ch, CH_LABEL[ch] || ch, l.role, l.vid || "", l.party, l.phone || "", l.consent ? l.consent.at : "", l.consent ? l.consent.notice : "", l.email || "", ...adCols(partyAds.get(l.party))].map(q).join(","); }))
     .join("\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" })); a.download = "kook_tracking.csv"; a.click();
 }
