@@ -126,7 +126,7 @@ function cleanParty(q) {
   const methods = arr(q.methods, 3, 10).filter((m) => METHODS.includes(m));
   return {
     name: str(q.name, 30), date: /^\d{4}-\d{2}-\d{2}$/.test(q.date || "") ? q.date : new Date().toISOString().slice(0, 10),
-    start: /^\d{2}:\d{2}$/.test(q.start || "") ? q.start : "19:00",
+    start: /^\d{2}:\d{2}$/.test(q.start || "") ? q.start : "19:00", place: str(q.place, 50),
     people: clampInt(q.people, 2, 5, 4), menu_count: clampInt(q.menu_count, 2, 8, 4), budget: clampInt(q.budget, 10000, 1000000, 100000),
     budget_pp: str(q.budget_pp, 30), kinds: arr(q.kinds, 9, 40), mood: str(q.mood, 20), methods: methods.length ? methods : METHODS, notes: str(q.notes, 300),
   };
