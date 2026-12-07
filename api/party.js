@@ -11,7 +11,7 @@ module.exports = async (req, res) => {
       let p;
       if (url.searchParams.get("byhost")) { const id = await L.cmd("GET", `host:${L.sha256(String(code).toUpperCase().replace(/[^A-Z0-9]/g, ""))}`); p = id && (await L.getParty(id)); }
       else p = await L.getParty(url.searchParams.get("id"));
-      if (!p) return L.send(res, 404, { error: "파티를 찾을 수 없어요. 파티일 7일 뒤에는 자동으로 지워져요." });
+      if (!p) return L.send(res, 404, { error: "파티 원본을 찾을 수 없어요. 모임일 7일 뒤에는 원본과 취향 카드가 자동 삭제돼요." });
       if (!L.hostOk(p, code)) { await L.bump(req, "hostfail"); return L.send(res, 403, { error: "호스트 코드가 맞지 않아요." }); }
       return L.send(res, 200, { party: L.forHost(p) });
     }
@@ -58,7 +58,7 @@ module.exports = async (req, res) => {
       const p = await L.getParty(url.searchParams.get("id"));
       if (!p) return L.send(res, 404, { error: "파티를 찾을 수 없어요." });
       if (!L.hostOk(p, code)) { await L.bump(req, "hostfail"); return L.send(res, 403, { error: "호스트 코드가 맞지 않아요." }); }
-      await L.cmd("DEL", `party:${p.id}`); await L.cmd("DEL", `invite:${p.invite_code}`); await L.cmd("DEL", `host:${p.host_hash}`);
+      await L.deleteParty(p);
       return L.send(res, 200, { ok: true });
     }
     L.send(res, 405, { error: "지원하지 않는 요청이에요." });
