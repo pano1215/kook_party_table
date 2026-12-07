@@ -98,6 +98,70 @@ async function saveParty(p) {
   await cmd("SET", `party:${p.id}`, s, "EXAT", at);
   await cmd("SET", `invite:${p.invite_code}`, p.id, "EXAT", at);
   await cmd("SET", `host:${p.host_hash}`, p.id, "EXAT", at);
+  try { await archiveParty(p); } catch (e) { console.error("[moggu] party archive write failed", e.message); } // 운영 본문 저장은 유지하고 ops에서 재시도
+}
+// 장기 운영 이력: 기존 7일 보관 약속을 바꾸지 않고, 통계에 필요한 고정 필드만 저장한다.
+// 이름/장소/메모/게스트 카드 원문/건강 정보/인증 키/연락처/AI 자유 텍스트는 복제하지 않는다.
+const ARCHIVE_PREFIX = "partyarchive:";
+const ARCHIVE_MOODS = ["집들이","생일/기념일","편안한 저녁","Bar","브런치","명절/연말"];
+const ARCHIVE_KINDS = ["추천받고 결정할게요","핑거푸드","디저트","샌드위치","스테이크","파스타/라이스","커피/음료","주류 (칵테일, 와인, 맥주 등)","기타"];
+function partyArchiveSnapshot(p) {
+  if (!p || !/^[a-f0-9]{16}$/.test(p.id || "")) throw new Error("invalid party");
+  const people = clampInt(p.people,2,5,4), budget = clampInt(p.budget,10000,1000000,100000);
+  const kinds = [...new Set((Array.isArray(p.kinds)?p.kinds:[]).map(k=>ARCHIVE_KINDS.includes(k)?k:"기타"))].slice(0,9);
+  const methods = [...new Set((Array.isArray(p.methods)?p.methods:[]).filter(m=>METHODS.includes(m)))];
+  const cards = Array.isArray(p.guests)?p.guests:[];
+  return { schema:1,id:p.id,created_at:Number.isFinite(Date.parse(p.created_at))?new Date(p.created_at).toISOString():"",
+    date:/^\d{4}-\d{2}-\d{2}$/.test(p.date||"")?p.date:"",start:/^\d{2}:\d{2}$/.test(p.start||"")?p.start:"",
+    people,budget,budget_pp:Math.floor(budget/people).toLocaleString("ko-KR")+"원 (예산 상한 기준)",
+    mood:ARCHIVE_MOODS.includes(p.mood)?p.mood:"기타",menu_count:clampInt(p.menu_count,2,8,4),kinds,methods,
+    src:normChannel(p.src),ad:normAd(p.ad),card_count:cards.filter(g=>g&&!g.by_host).length,
+    host_card_count:cards.filter(g=>g&&g.by_host).length,has_plan:!!p.plan,
+    version:clampInt(p.version,1,2147483647,1),archived_at:new Date().toISOString() };
+}
+async function getPartyArchive(id) {
+  if (!/^[a-f0-9]{16}$/.test(id||"")) return null;
+  const v = await cmd("GET", ARCHIVE_PREFIX+id);
+  return v ? JSON.parse(v) : null;
+}
+async function archiveParty(p, onlyIfMissing=false) {
+  const a=partyArchiveSnapshot(p), key=ARCHIVE_PREFIX+p.id, serialized=JSON.stringify(a);
+  // Redis: compare the live value and write the archive atomically, so backfill cannot resurrect a deleted record.
+  if (!SUPA && URL_) {
+    const script="if redis.call('GET',KEYS[1])~=ARGV[1] then return 0 end; if ARGV[3]=='1' and redis.call('EXISTS',KEYS[2])==1 then return 2 end; redis.call('SET',KEYS[2],ARGV[2]); return 1";
+    return +(await cmd("EVAL",script,"2","party:"+p.id,key,JSON.stringify(p),serialized,onlyIfMissing?"1":"0"));
+  }
+  const current=await getParty(p.id);
+  if (!current || JSON.stringify(current)!==JSON.stringify(p)) return 0;
+  if (onlyIfMissing) return (await cmd("SET",key,serialized,"NX")) ? 1 : 2;
+  await cmd("SET",key,serialized);
+  return 1;
+}
+async function listPartyArchiveRefs() {
+  const out=new Map();
+  const add=v=>{ if(!v)return; const a=JSON.parse(v); if(a.schema===1&&/^[a-f0-9]{16}$/.test(a.id||""))out.set(a.id,{id:a.id,created_at:a.created_at,src:a.src,ad:a.ad}); };
+  if (SUPA) {
+    for(let offset=0;;offset+=500){
+      const rows=await supa("kv?key=like.partyarchive:*&select=value&order=key.asc&limit=500&offset="+offset);
+      rows.forEach(r=>add(r.value));if(rows.length<500)break;
+    }
+  } else if (URL_) {
+    let cursor="0";
+    do {
+      const r=await cmd("SCAN",cursor,"MATCH",ARCHIVE_PREFIX+"*","COUNT","200");
+      if(!Array.isArray(r)||r.length!==2||!Array.isArray(r[1]))throw new Error("archive scan failed");
+      cursor=String(r[0]);const keys=r[1].filter(k=>/^partyarchive:[a-f0-9]{16}$/.test(k));
+      for(let i=0;i<keys.length;i+=100){const values=await cmd("MGET",...keys.slice(i,i+100));values.forEach(add);}
+    } while(cursor!=="0");
+  } else {
+    for(const [k,v] of mem)if(/^partyarchive:[a-f0-9]{16}$/.test(k))add(v);
+  }
+  return [...out.values()];
+}
+async function deleteParty(p) {
+  const keys=["party:"+p.id,"invite:"+p.invite_code,"host:"+p.host_hash,ARCHIVE_PREFIX+p.id];
+  if (!SUPA&&URL_) await cmd("DEL",...keys);
+  else for(const key of keys)await cmd("DEL",key);
 }
 // 호스트에게 줄 때: 토큰 해시는 빼고 준다
 function forHost(p) { const { host_hash, ...rest } = p; return { ...rest, guests: (p.guests || []).map(({ token_hash, ...g }) => g) }; }
@@ -205,4 +269,4 @@ async function logEvent(req, ev, { ch, role, party, kind, ad } = {}) {
     await cmd("LTRIM", "events", "0", "49999");
   } catch {}   // 기록이 실패해도 본래 요청은 성공시킨다
 }
-module.exports = { cmd, sha256, rand, getParty, saveParty, forHost, forGuest, hostOk, cleanCard, send, body, limit, str, MAX_CARDS, storageOn: SUPA || !!URL_, storageKind: SUPA ? "supabase" : URL_ ? "upstash" : "memory", storageCheck, safeEq, cleanParty, blocked, bump, arr, normChannel, visitor, logEvent, normAd };
+module.exports = { cmd, sha256, rand, getParty, saveParty, archiveParty, getPartyArchive, listPartyArchiveRefs, deleteParty, forHost, forGuest, hostOk, cleanCard, send, body, limit, str, MAX_CARDS, storageOn: SUPA || !!URL_, storageKind: SUPA ? "supabase" : URL_ ? "upstash" : "memory", storageCheck, safeEq, cleanParty, blocked, bump, arr, normChannel, visitor, logEvent, normAd };
