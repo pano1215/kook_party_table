@@ -3,7 +3,7 @@ name: Build MOKKU APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, feature/android-apk-ci]
+    branches: [main]
     paths:
       - 'android/**'
       - '.github/workflows/android-apk.yml'
@@ -14,7 +14,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -29,31 +29,67 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Install Android SDK
+          cache-disabled: true
+      - name: Check runner and Android SDK
         shell: bash
         run: |
-          set +o pipefail
-          yes | sdkmanager --licenses >/dev/null
-          set -o pipefail
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          mkdir -p "$GITHUB_WORKSPACE/ci-logs"
+          exec > >(tee "$GITHUB_WORKSPACE/ci-logs/environment.log") 2>&1
+          java -version
+          gradle --version
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "Android SDK: $sdk"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+          printf 'sdk.dir=%s\n' "$sdk" > android/local.properties
+          if [[ ! -f "$sdk/platforms/android-35/android.jar" || ! -x "$sdk/build-tools/35.0.0/apksigner" || ! -x "$sdk/build-tools/35.0.0/aapt" ]]; then
+            manager="$(command -v sdkmanager || true)"
+            if [[ -z "$manager" ]]; then
+              manager="$(find "$sdk/cmdline-tools" -type f -name sdkmanager | sort -V | tail -1)"
+            fi
+            test -x "$manager"
+            # Recent command-line tools may require a newer Java than AGP.
+            if [[ -n "${JAVA_HOME_21_X64:-}" ]]; then
+              export JAVA_HOME="$JAVA_HOME_21_X64"
+              export PATH="$JAVA_HOME/bin:$PATH"
+            fi
+            set +o pipefail
+            yes | "$manager" --sdk_root="$sdk" --licenses
+            set -o pipefail
+            "$manager" --sdk_root="$sdk" "platforms;android-35" "build-tools;35.0.0"
+          fi
+          test -f "$sdk/platforms/android-35/android.jar"
+          test -x "$sdk/build-tools/35.0.0/apksigner"
+          test -x "$sdk/build-tools/35.0.0/aapt"
       - name: Build evaluation APK
         working-directory: android
-        run: gradle --no-daemon :app:assembleDebug
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle --no-daemon --console=plain --stacktrace :app:assembleDebug 2>&1 | tee "$GITHUB_WORKSPACE/ci-logs/gradle.log"
       - name: Verify APK and prepare artifact
         shell: bash
         run: |
           mkdir -p apk-output
           cp android/app/build/outputs/apk/debug/app-debug.apk apk-output/MOKKU-evaluation.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs apk-output/MOKKU-evaluation.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs apk-output/MOKKU-evaluation.apk | tee ci-logs/signature.log
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging apk-output/MOKKU-evaluation.apk > apk-output/apk-info.txt
           (cd apk-output && sha256sum MOKKU-evaluation.apk > SHA256SUMS.txt)
           printf 'commit=%s\n' "$GITHUB_SHA" > apk-output/build-info.txt
           java -version 2>> apk-output/build-info.txt
           gradle --version >> apk-output/build-info.txt
-      - name: Upload signed evaluation APK
+      - name: Upload evaluation APK
         uses: actions/upload-artifact@v4
         with:
           name: MOKKU-Android-APK
           path: apk-output/
           if-no-files-found: error
           retention-days: 30
+      - name: Upload build diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: MOKKU-Build-Diagnostics
+          path: ci-logs/
+          if-no-files-found: ignore
+          retention-days: 7
