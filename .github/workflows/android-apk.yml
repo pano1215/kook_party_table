@@ -1,0 +1,59 @@
+name: Build MOKKU APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, feature/android-apk-ci]
+    paths:
+      - 'android/**'
+      - '.github/workflows/android-apk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Install Android SDK
+        shell: bash
+        run: |
+          set +o pipefail
+          yes | sdkmanager --licenses >/dev/null
+          set -o pipefail
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Build evaluation APK
+        working-directory: android
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Verify APK and prepare artifact
+        shell: bash
+        run: |
+          mkdir -p apk-output
+          cp android/app/build/outputs/apk/debug/app-debug.apk apk-output/MOKKU-evaluation.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs apk-output/MOKKU-evaluation.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging apk-output/MOKKU-evaluation.apk > apk-output/apk-info.txt
+          (cd apk-output && sha256sum MOKKU-evaluation.apk > SHA256SUMS.txt)
+          printf 'commit=%s\n' "$GITHUB_SHA" > apk-output/build-info.txt
+          java -version 2>> apk-output/build-info.txt
+          gradle --version >> apk-output/build-info.txt
+      - name: Upload signed evaluation APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MOKKU-Android-APK
+          path: apk-output/
+          if-no-files-found: error
+          retention-days: 30
